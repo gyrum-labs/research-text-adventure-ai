@@ -416,6 +416,24 @@ recording exists. `tests/kernel/interface-honesty.test.ts` holds each changed wo
 apart from the number in the recorded interface baseline. A result recorded before a world changes is
 never pooled with one recorded after.
 
+### ADR-020: The gate says what its reader takes
+
+**Status:** Accepted, 8 December 2026 (warp#23491), at the project owner's direction of 25 November 2026.
+
+**Context.** The hotfix world's release gate is unlocked by the incident ticket, but examining the gate
+said only "A barrier to the east with a reader beside it." Staff and recorded runs spent one to three
+moves guessing with the approval code or the deploy credential before an attempted passage named the
+ticket anyway, and nine of ten notepad runs on 1.0.6 ended at the gate.
+
+**Decision.** The gate's examination text gains one sentence: "The reader takes the incident ticket."
+The lock, the refusals, the success text, the runbook and the ticket are unchanged. Per ADR-019 the
+world's number moves 1.0.6 → 1.0.7, and the recorded interface picture is brought to agree for this
+sentence only: `tests/kernel/interface-honesty.test.ts` counts exactly the steps where the gate is in
+view and expects the new sentence appended there and nowhere else.
+
+**Consequences.** Records made on 1.0.6 and earlier keep naming those versions and are never pooled
+with records made on 1.0.7. Fresh experiment records after this merge name 1.0.7.
+
 ## 5. Open decisions for the implementing agent
 
 Per `SPEC.md` §19, these have documented defaults. An implementer who changes one must record an
@@ -464,3 +482,4 @@ adventure ──► runner ──► transcript (JSONL) ──► replay ──�
 | 7 Nov 2026 | Created. ADR-001 … ADR-015 record the decisions taken during specification. |
 | 7 Nov 2026 | ADR-016 added: the kernel adopts the adventure vocabulary, superseding ADR-002. |
 | 8 Dec 2026 | ADR-019 added: mission-impossible moves to 1.0.4, because PR #51 changed its rules and left its number alone (warp#23476). |
+| 8 Dec 2026 | ADR-020 added: the hotfix world's gate examination names the incident ticket; the world moves to 1.0.7 (warp#23491). |

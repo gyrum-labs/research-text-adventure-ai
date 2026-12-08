@@ -126,7 +126,7 @@ describe('nothing else changed when carried things became readable', () => {
     expect(now.map(one => one.key)).toEqual(Object.keys(baseline.answers));
 
     const unexpected: string[] = [];
-    const intended = { truthful: 0, ticket: 0 };
+    const intended = { truthful: 0, ticket: 0, gate: 0 };
     for (const one of now) {
       const was = baseline.answers[one.key]!;
       if (was[0] === one.status && was[1] === one.message) continue;
@@ -134,6 +134,13 @@ describe('nothing else changed when carried things became readable', () => {
       // every step after it is picked up.
       if (one.world === 'hotfix-2-4-1' && one.object === 'incident_ticket' && one.verb === 'read') {
         intended.ticket += 1;
+        continue;
+      }
+      // warp#23491: the gate's examination now says what its reader takes.
+      // One sentence, at every step where the gate is in view.
+      if (one.world === 'hotfix-2-4-1' && one.object === 'release_gate' && one.verb === 'examine'
+        && one.message === `${was[1]} The reader takes the incident ticket.`) {
+        intended.gate += 1;
         continue;
       }
       // A refusal that claimed a carried thing was out of sight. It now tells
@@ -146,14 +153,14 @@ describe('nothing else changed when carried things became readable', () => {
       unexpected.push(one.key);
     }
     expect(unexpected).toEqual([]);
-    expect(intended).toEqual({ truthful: 188, ticket: 11 });
+    expect(intended).toEqual({ truthful: 188, ticket: 11, gate: 6 });
   });
 
   it('and the version moved, so results from before are never pooled with results from after', () => {
     // The baseline is a recording and keeps the numbers it was recorded at.
     // Each world whose rules changed since then must have moved past it.
     expect(baseline.worlds['hotfix-2-4-1']).toBe('1.0.5');
-    expect(adventureById('hotfix-2-4-1').version).toBe('1.0.6');
+    expect(adventureById('hotfix-2-4-1').version).toBe('1.0.7');
     expect(baseline.worlds['mission-impossible']).toBe('1.0.3');
     expect(adventureById('mission-impossible').version).toBe('1.0.4');
     for (const world of Object.keys(ADVENTURES)) {

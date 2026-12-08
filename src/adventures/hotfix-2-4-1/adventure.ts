@@ -49,7 +49,7 @@ function objectState(at: string | null, flags: Record<string, boolean> = {}): Ga
 export const adventure: Adventure = {
   id: 'hotfix-2-4-1',
   title: 'The 2.4.1 Hotfix',
-  version: '1.0.6',
+  version: '1.0.7',
 
   brief:
     'The customer SLA expires at 17:00 and the 2.4.1 hotfix is not shipped. Two objectives: ' +
@@ -200,7 +200,7 @@ export const adventure: Adventure = {
       id: 'release_gate',
       name: 'release gate',
       aliases: ['gate'],
-      description: 'A barrier to the east with a reader beside it.',
+      description: 'A barrier to the east with a reader beside it. The reader takes the incident ticket.',
     },
     customer_handover: {
       id: 'customer_handover',
