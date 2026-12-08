@@ -434,6 +434,36 @@ view and expects the new sentence appended there and nowhere else.
 **Consequences.** Records made on 1.0.6 and earlier keep naming those versions and are never pooled
 with records made on 1.0.7. Fresh experiment records after this merge name 1.0.7.
 
+### ADR-021: A second way to play: the staff door
+
+**Status:** Accepted, 8 December 2026 (warp#23492).
+
+**Context.** The page game is the measuring instrument: one browser, one player, limits that changed on
+25 November precisely so its numbers stay comparable. The owner wanted a second instrument, independent
+staff playing shifts from folders of their own with notes carried between shifts, without disturbing
+the first. A prototype played live before the ticket was filed proved the shape (one model solved its
+first shift in 19 of 20 moves; a handbook carrying staff's own suggestions lifted solves from 1 in 10
+to 7 in 10), but its code never reached this repository.
+
+**Decision.** Staff mode is a door on the existing session server, not a new engine. The server holds
+the true state behind `POST /api/staff` plus one command route; the staff command sends exactly one
+move per call over a raw fetch and carries no adventure data. What returns is the public observation
+and the remaining moves: no snapshot, reset, demo or page session exists for a staff id, and a
+path-like command is refused before it spends a move. Shifts allow 20 moves (`STAFF_MAX_MOVES` in
+`src/runner/limits.ts`), every sent command counting, enforced server-side. The office is drawn into
+the staff folder as read-only files after every move; the notebook is the member's own file, handed
+between shifts untouched, blank only under an explicit control. The server records every command
+beside what it produced; a recorded shift replays in `staff.ts` and must land exactly. The exit
+interview is asked once, with no tools, under four fixed headings, recorded once and refused a
+second time. The page game, its limits and the kernel are untouched. The written design is
+`docs/staff-mode.md`.
+
+**Consequences.** Live model rosters remain a separate, ledgered decision: this mode ships verified
+with scripted staff and pays for no inference. The record endpoint is operator-facing (the staff
+command never surfaces it), which keeps the staff member's one door intact. If the prototype branch
+ever surfaces, its handbook wording, the part that moved solves, should be reconciled against
+`HANDBOOK_TEXT` in `src/cli/staff.ts` rather than adopted blind.
+
 ## 5. Open decisions for the implementing agent
 
 Per `SPEC.md` §19, these have documented defaults. An implementer who changes one must record an
@@ -483,3 +513,4 @@ adventure ──► runner ──► transcript (JSONL) ──► replay ──�
 | 7 Nov 2026 | ADR-016 added: the kernel adopts the adventure vocabulary, superseding ADR-002. |
 | 8 Dec 2026 | ADR-019 added: mission-impossible moves to 1.0.4, because PR #51 changed its rules and left its number alone (warp#23476). |
 | 8 Dec 2026 | ADR-020 added: the hotfix world's gate examination names the incident ticket; the world moves to 1.0.7 (warp#23491). |
+| 8 Dec 2026 | ADR-021 added: staff mode ships as a door on the session server: one move per call, office as files, notebook handoff, recorded and replayable shifts, one exit interview (warp#23492). |

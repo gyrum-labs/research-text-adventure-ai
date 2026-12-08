@@ -171,6 +171,16 @@
         },
         {
           "type": "file",
+          "name": "results-2026-11-25-fixed-world-old-limits.md",
+          "path": "docs/results-2026-11-25-fixed-world-old-limits.md"
+        },
+        {
+          "type": "file",
+          "name": "staff-mode.md",
+          "path": "docs/staff-mode.md"
+        },
+        {
+          "type": "file",
           "name": "strategy-comparison-2026-11-24.md",
           "path": "docs/strategy-comparison-2026-11-24.md"
         },

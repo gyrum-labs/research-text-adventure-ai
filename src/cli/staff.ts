@@ -198,7 +198,7 @@ export async function staffMove(options: {
 export interface ShiftRecordEntry {
   index: number;
   raw: string;
-  result: 'move' | 'refused-path';
+  result: 'move' | 'refused-path' | 'interview';
   parsed?: boolean;
   message?: string | null;
 }
@@ -327,4 +327,73 @@ export async function runRoster(options: {
     `${JSON.stringify({ staff: results }, null, 2)}\n`,
   );
   return results;
+}
+
+/** The four fixed headings of the exit interview, identical for every world and every roster (warp#23492, R8). */
+export const INTERVIEW_HEADINGS = [
+  'What happened in your shift',
+  'What the world let you know, and when',
+  'Where the engine helped or hindered you',
+  'What you would change',
+] as const;
+
+/**
+ * The exit interview prompt: asked once, with no tools, under the same four
+ * headings whatever world the shift was played in, so answers can be read
+ * across a whole roster. It carries the shift's summary line and nothing
+ * about any world.
+ */
+export function buildInterviewPrompt(summary: {
+  status: string;
+  movesUsed: number;
+  movesLeft: number;
+}): string {
+  return [
+    'Your shift is over. This is the exit interview: answer once, in plain text, under the four headings below, in this order. You have no tools in this conversation — do not call any, and do not ask for any. Write for whoever reads these answers across the roster.',
+    '',
+    `Shift summary: status ${summary.status}, ${summary.movesUsed} moves used, ${summary.movesLeft} moves left.`,
+    '',
+    ...INTERVIEW_HEADINGS.flatMap((heading) => [`## ${heading}`, '']),
+  ].join('\n');
+}
+
+function readPointer(folder: string): StaffSessionFile {
+  return JSON.parse(readFileSync(join(folder, SESSION_FILE), 'utf8')) as StaffSessionFile;
+}
+
+/** The folder shift's public summary, for whoever is about to ask the exit interview. */
+export async function fetchStaffSummary(options: {
+  folder: string;
+  url?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ status: string; movesUsed: number; movesLeft: number }> {
+  const pointer = readPointer(options.folder);
+  const base = trimUrl(options.url ?? pointer.url);
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const view = await readStaffBody(
+    await fetchImpl(`${base}/api/staff/${pointer.id}`),
+  );
+  return { status: view.status, movesUsed: view.movesUsed, movesLeft: view.movesLeft };
+}
+
+/** Record the staff member's interview answer beside their shift. The server refuses a second. */
+export async function submitInterview(options: {
+  folder: string;
+  text: string;
+  url?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ recorded: true }> {
+  const pointer = readPointer(options.folder);
+  const base = trimUrl(options.url ?? pointer.url);
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const response = await fetchImpl(`${base}/api/staff/${pointer.id}/interview`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: options.text }),
+  });
+  const body = (await response.json()) as { recorded?: boolean; error?: string };
+  if (!response.ok) {
+    throw new Error(body.error ?? `the staff server answered ${response.status}`);
+  }
+  return { recorded: true };
 }

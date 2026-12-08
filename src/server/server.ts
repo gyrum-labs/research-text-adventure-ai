@@ -93,7 +93,7 @@ interface StaffSession {
 interface StaffRecordEntry {
   index: number;
   raw: string;
-  result: 'move' | 'refused-path';
+  result: 'move' | 'refused-path' | 'interview';
   parsed?: boolean;
   message?: string | null;
 }
@@ -449,6 +449,36 @@ const ROUTES: Route[] = [
         movesLeft: Math.max(0, STAFF_MAX_MOVES - staff.movesUsed),
         entries: staff.entries,
         observation: buildObservation(adventure, snapshot.state),
+      });
+    },
+  },
+  {
+    method: 'POST',
+    segments: ['api', 'staff', ':id', 'interview'],
+    handle: async (params, request, response, state) => {
+      const staff = staffIn(state, params['id']!, response);
+      if (staff === undefined) return;
+      if (staff.entries.some((entry) => entry.result === 'interview')) {
+        json(response, 409, { error: 'interview already recorded for this shift' });
+        return;
+      }
+      const body = (await readJson(request)) as { text?: string };
+      const text = (body.text ?? '').trim();
+      if (text.length === 0) {
+        json(response, 400, { error: 'interview text is empty' });
+        return;
+      }
+      staff.entries.push({
+        index: staff.entries.length,
+        raw: '',
+        result: 'interview',
+        parsed: true,
+        message: text,
+      });
+      json(response, 201, {
+        recorded: true,
+        movesUsed: staff.movesUsed,
+        movesLeft: Math.max(0, STAFF_MAX_MOVES - staff.movesUsed),
       });
     },
   },
