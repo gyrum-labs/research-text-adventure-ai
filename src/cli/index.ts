@@ -10,7 +10,9 @@ import { adventureById, ADVENTURES, findGoldPath } from '../adventures/index.js'
 import { GOLD_PATH } from '../adventures/mission-impossible/gold-path.js';
 import type { ContextStrategy } from '../agents/context.js';
 import { play } from './play.js';
-import { createStaffSession, staffMove, runRoster } from './staff.js';
+import {
+  buildInterviewPrompt, createStaffSession, fetchStaffSummary, staffMove, runRoster, submitInterview,
+} from './staff.js';
 import { renderObservation } from '../kernel/render.js';
 import { runAgent, type PolicyName } from './agent.js';
 import { runExp02 } from './exp-02.js';
@@ -130,6 +132,31 @@ staff
       console.log(`result written to ${options.folder}/roster-result.json`);
     } catch (error) {
       console.error(error instanceof Error ? error.message : 'the roster failed');
+      process.exitCode = 1;
+    }
+  });
+
+staff
+  .command('interview')
+  .description('Print the exit-interview prompt, or record an answer from a file')
+  .requiredOption('--folder <dir>', 'the staff folder')
+  .option('--answer-file <path>', 'record the interview answer held in this file')
+  .option('--url <base>', 'override the server recorded at staff new')
+  .action(async (options: { folder: string; answerFile?: string; url?: string }) => {
+    try {
+      if (options.answerFile !== undefined) {
+        await submitInterview({
+          folder: options.folder,
+          text: readFileSync(options.answerFile, 'utf8'),
+          url: options.url,
+        });
+        console.log('interview recorded');
+        return;
+      }
+      const summary = await fetchStaffSummary({ folder: options.folder, url: options.url });
+      console.log(buildInterviewPrompt(summary));
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'the interview failed');
       process.exitCode = 1;
     }
   });
