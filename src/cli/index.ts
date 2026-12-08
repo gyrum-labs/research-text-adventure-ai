@@ -6,11 +6,11 @@
  */
 
 import { Command } from 'commander';
-import { adventureById, ADVENTURES } from '../adventures/index.js';
+import { adventureById, ADVENTURES, findGoldPath } from '../adventures/index.js';
 import { GOLD_PATH } from '../adventures/mission-impossible/gold-path.js';
 import type { ContextStrategy } from '../agents/context.js';
 import { play } from './play.js';
-import { createStaffSession, staffMove } from './staff.js';
+import { createStaffSession, staffMove, runRoster } from './staff.js';
 import { renderObservation } from '../kernel/render.js';
 import { runAgent, type PolicyName } from './agent.js';
 import { runExp02 } from './exp-02.js';
@@ -88,6 +88,48 @@ staff
       console.log(`Moves left: ${view.movesLeft}`);
     } catch (error) {
       console.error(error instanceof Error ? error.message : 'the move failed');
+      process.exitCode = 1;
+    }
+  });
+
+staff
+  .command('roster')
+  .description('Run several staff over several shifts as one command')
+  .requiredOption('--folder <dir>', 'the roster root folder')
+  .requiredOption('--names <list>', 'staff names, comma-separated')
+  .option('-s, --scenario <id>', 'which adventure every staff member plays', 'mission-impossible')
+  .option('--shifts <n>', 'shifts per staff member', '1')
+  .option('--url <base>', 'the session server', 'http://127.0.0.1:8787')
+  .option('--blank-notebook', 'start every shift from a blank notebook', false)
+  .action(async (options: {
+    folder: string; names: string; scenario: string; shifts: string; url: string; blankNotebook: boolean;
+  }) => {
+    try {
+      const commands = findGoldPath(options.scenario);
+      if (commands === undefined) {
+        console.error(`no scripted route for ${options.scenario}`);
+        process.exitCode = 1;
+        return;
+      }
+      const results = await runRoster({
+        url: options.url,
+        rootFolder: options.folder,
+        staff: options.names.split(',').map((name) => name.trim())
+          .filter((name) => name.length > 0)
+          .map((name) => ({ name, adventureId: options.scenario })),
+        shifts: Number(options.shifts),
+        commandsFor: () => commands,
+        blankNotebook: options.blankNotebook,
+      });
+      for (const one of results) {
+        const played = one.shifts
+          .map((shift) => `${shift.status} in ${shift.movesUsed} (replay ${shift.replayOk ? 'ok' : 'MISMATCH'})`)
+          .join('; ');
+        console.log(`${one.name}: ${played} — ${one.keptNotes ? 'kept notes' : 'left no notes'}`);
+      }
+      console.log(`result written to ${options.folder}/roster-result.json`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'the roster failed');
       process.exitCode = 1;
     }
   });

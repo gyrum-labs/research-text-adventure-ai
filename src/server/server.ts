@@ -85,6 +85,17 @@ interface StaffSession {
   session: InMemorySession;
   /** Commands sent through the door, refusals excluded. */
   movesUsed: number;
+  /** The shift record: every command sent through the door beside what it produced (warp#23492, R9). */
+  entries: StaffRecordEntry[];
+}
+
+/** One line of a shift record. */
+interface StaffRecordEntry {
+  index: number;
+  raw: string;
+  result: 'move' | 'refused-path';
+  parsed?: boolean;
+  message?: string | null;
 }
 
 /** A paused AI run and everything a resume continues from. */
@@ -364,7 +375,7 @@ const ROUTES: Route[] = [
         return;
       }
       const id = randomUUID();
-      const staff: StaffSession = { session: new InMemorySession(id, adventure), movesUsed: 0 };
+      const staff: StaffSession = { session: new InMemorySession(id, adventure), movesUsed: 0, entries: [] };
       state.staff.set(id, staff);
       json(response, 201, {
         ...(await staffView(staff, {})),
@@ -399,11 +410,19 @@ const ROUTES: Route[] = [
       const body = (await readJson(request)) as { raw?: string };
       const raw = body.raw ?? '';
       if (namesAPath(raw)) {
+        staff.entries.push({ index: staff.entries.length, raw, result: 'refused-path' });
         json(response, 400, { error: 'refused: a staff command cannot name a path' });
         return;
       }
       staff.movesUsed += 1;
       const turn = await staff.session.send(raw);
+      staff.entries.push({
+        index: staff.entries.length,
+        raw: turn.raw,
+        result: 'move',
+        parsed: turn.parsed,
+        message: turn.message,
+      });
       json(response, 200, await staffView(staff, {
         raw: turn.raw,
         parsed: turn.parsed,
@@ -411,6 +430,26 @@ const ROUTES: Route[] = [
         messages: messagesFromEvents(turn.events),
         status: turn.status,
       }));
+    },
+  },
+  {
+    method: 'GET',
+    segments: ['api', 'staff', ':id', 'record'],
+    handle: async (params, _request, response, state) => {
+      const staff = staffIn(state, params['id']!, response);
+      if (staff === undefined) return;
+      const adventure = staff.session.adventure;
+      const snapshot = await staff.session.snapshot();
+      json(response, 200, {
+        id: staff.session.id,
+        adventureId: adventure.id,
+        version: adventure.version,
+        status: snapshot.status,
+        movesUsed: staff.movesUsed,
+        movesLeft: Math.max(0, STAFF_MAX_MOVES - staff.movesUsed),
+        entries: staff.entries,
+        observation: buildObservation(adventure, snapshot.state),
+      });
     },
   },
 ];
