@@ -150,11 +150,15 @@ describe('nothing else changed when carried things became readable', () => {
   });
 
   it('and the version moved, so results from before are never pooled with results from after', () => {
+    // The baseline is a recording and keeps the numbers it was recorded at.
+    // Each world whose rules changed since then must have moved past it.
     expect(baseline.worlds['hotfix-2-4-1']).toBe('1.0.5');
     expect(adventureById('hotfix-2-4-1').version).toBe('1.0.6');
-    for (const [world, version] of Object.entries(baseline.worlds)) {
-      if (world === 'hotfix-2-4-1') continue;
-      expect(adventureById(world).version, world).toBe(version);
+    expect(baseline.worlds['mission-impossible']).toBe('1.0.3');
+    expect(adventureById('mission-impossible').version).toBe('1.0.4');
+    for (const world of Object.keys(ADVENTURES)) {
+      if (world === 'hotfix-2-4-1' || world === 'mission-impossible') continue;
+      expect(adventureById(world).version, world).toBe(baseline.worlds[world]);
     }
   });
 });

@@ -394,6 +394,28 @@ Its shift length follows separately. The words each model service uses for the
 end of a reply are a seam with something outside the project: they are written
 down once (`SPEC.md` 10.2), with a test for every word named there.
 
+### ADR-019: A world's number moves when its rules move
+
+**Status:** Accepted, 8 December 2026 (warp#23476).
+
+**Context.** PR #51 (warp#23465) widened the read rules of both shipped worlds: a carried thing became
+readable. The hotfix world moved 1.0.5 → 1.0.6. Mission-impossible changed the same way and stayed at
+1.0.3, so two materially different worlds share one number and are told apart only by source revision.
+A recording before the change (1.0.3 at `1480db6`) solved 0 of 10 with either context; one after it
+(1.0.3 at `7dea3fc`) solved 10 of 10 with the notepad and 3 of 10 with the structured context. A
+version is what every plan and transcript header carries, so this is the label results are pooled by.
+
+**Decision.** Mission-impossible is 1.0.4. No room, object, rule or text changes: the version is the
+only difference from the baseline. A world's number moves whenever its behaviour changes, and the
+entry that records the move names the cause. The version history is the `version` field in the
+adventure data, the ADR series here, and the recorded results that cite each revision: there is no
+separate changelog, and the numbers in old recordings are never rewritten.
+
+**Consequences.** The 1.0.3 recordings stay 1.0.3 and remain distinguishable by revision until a 1.0.4
+recording exists. `tests/kernel/interface-honesty.test.ts` holds each changed world's current number
+apart from the number in the recorded interface baseline. A result recorded before a world changes is
+never pooled with one recorded after.
+
 ## 5. Open decisions for the implementing agent
 
 Per `SPEC.md` §19, these have documented defaults. An implementer who changes one must record an
@@ -441,3 +463,4 @@ adventure ──► runner ──► transcript (JSONL) ──► replay ──�
 |---|---|
 | 7 Nov 2026 | Created. ADR-001 … ADR-015 record the decisions taken during specification. |
 | 7 Nov 2026 | ADR-016 added: the kernel adopts the adventure vocabulary, superseding ADR-002. |
+| 8 Dec 2026 | ADR-019 added: mission-impossible moves to 1.0.4, because PR #51 changed its rules and left its number alone (warp#23476). |
