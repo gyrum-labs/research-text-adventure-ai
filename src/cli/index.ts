@@ -10,6 +10,8 @@ import { adventureById, ADVENTURES } from '../adventures/index.js';
 import { GOLD_PATH } from '../adventures/mission-impossible/gold-path.js';
 import type { ContextStrategy } from '../agents/context.js';
 import { play } from './play.js';
+import { createStaffSession, staffMove } from './staff.js';
+import { renderObservation } from '../kernel/render.js';
 import { runAgent, type PolicyName } from './agent.js';
 import { runExp02 } from './exp-02.js';
 import { runExp03 } from './exp-03.js';
@@ -40,6 +42,54 @@ program
   .option('-s, --scenario <id>', 'which adventure', 'mission-impossible')
   .action(async (options: { scenario: string }) => {
     await play(adventureById(options.scenario));
+  });
+
+const staff = program
+  .command('staff')
+  .description('Play through the staff door (warp#23492): one move per call, the server holds the world');
+
+staff
+  .command('new')
+  .description('Open a staff shift and draw the office into the folder')
+  .requiredOption('--folder <dir>', 'the staff folder')
+  .option('-s, --scenario <id>', 'which adventure', 'mission-impossible')
+  .option('--url <base>', 'the session server', 'http://127.0.0.1:8787')
+  .action(async (options: { folder: string; scenario: string; url: string }) => {
+    try {
+      const view = await createStaffSession({
+        url: options.url,
+        adventureId: options.scenario,
+        folder: options.folder,
+      });
+      if (view.brief !== undefined) console.log(view.brief);
+      if (view.help !== undefined) console.log(`\n${view.help}`);
+      console.log(`\n${renderObservation(view.observation)}`);
+      console.log(`\nMoves left: ${view.movesLeft}`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'could not open a staff shift');
+      process.exitCode = 1;
+    }
+  });
+
+staff
+  .command('move')
+  .description('Make exactly one move in the folder\u2019s open shift')
+  .argument('<command...>', 'the world command, e.g. take keycard')
+  .requiredOption('--folder <dir>', 'the staff folder')
+  .option('--url <base>', 'override the server recorded at staff new')
+  .action(async (commandParts: string[], options: { folder: string; url?: string }) => {
+    try {
+      const view = await staffMove({
+        folder: options.folder,
+        command: commandParts.join(' '),
+        url: options.url,
+      });
+      console.log(renderObservation(view.observation));
+      console.log(`Moves left: ${view.movesLeft}`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'the move failed');
+      process.exitCode = 1;
+    }
   });
 
 program

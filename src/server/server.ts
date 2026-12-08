@@ -16,6 +16,9 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Adventure, GameState } from '../kernel/types.js';
+import { buildObservation, messagesFromEvents } from '../kernel/observation.js';
+import { commandHelp } from '../kernel/parser.js';
+import { STAFF_MAX_MOVES } from '../runner/limits.js';
 import { ADVENTURES, findGoldPath } from '../adventures/index.js';
 import { InMemorySession } from '../session/in-memory.js';
 import type { SessionTurn } from '../session/types.js';
@@ -66,10 +69,22 @@ interface ServerState {
   pausedAi?: PausedAi;
   adventures: Record<string, Adventure>;
   sessions: Map<string, InMemorySession>;
+  staff: Map<string, StaffSession>;
   runs: Map<string, HeldRun>;
   saved: SavedRunStore;
   staticRoot?: string;
   scriptedPathFor: (adventureId: string) => string[] | undefined;
+}
+
+/**
+ * A staff shift (warp#23492): a held game behind the staff door. The true
+ * state never leaves the server; the door carries one command in and the
+ * public observation out, and nothing else — no snapshot, reset or demo.
+ */
+interface StaffSession {
+  session: InMemorySession;
+  /** Commands sent through the door, refusals excluded. */
+  movesUsed: number;
 }
 
 /** A paused AI run and everything a resume continues from. */
@@ -338,6 +353,66 @@ const ROUTES: Route[] = [
       json(response, 201, { id: paused.id, adventureId: paused.adventure.id, resumed: true });
     },
   },
+  {
+    method: 'POST',
+    segments: ['api', 'staff'],
+    handle: async (_params, request, response, state) => {
+      const body = (await readJson(request)) as { adventureId?: string };
+      const adventure = adventureIn(state, body.adventureId ?? '');
+      if (adventure === undefined) {
+        json(response, 404, { error: `unknown adventure: ${body.adventureId ?? '(none)'}` });
+        return;
+      }
+      const id = randomUUID();
+      const staff: StaffSession = { session: new InMemorySession(id, adventure), movesUsed: 0 };
+      state.staff.set(id, staff);
+      json(response, 201, {
+        ...(await staffView(staff, {})),
+        version: adventure.version,
+        brief: adventure.brief,
+        help: commandHelp(adventure),
+      });
+    },
+  },
+  {
+    method: 'GET',
+    segments: ['api', 'staff', ':id'],
+    handle: async (params, _request, response, state) => {
+      const staff = staffIn(state, params['id']!, response);
+      if (staff === undefined) return;
+      json(response, 200, await staffView(staff, {}));
+    },
+  },
+  {
+    method: 'POST',
+    segments: ['api', 'staff', ':id', 'command'],
+    handle: async (params, request, response, state) => {
+      const staff = staffIn(state, params['id']!, response);
+      if (staff === undefined) return;
+      if (staff.movesUsed >= STAFF_MAX_MOVES) {
+        json(response, 409, {
+          error: `shift over: the move limit (${STAFF_MAX_MOVES}) has been reached`,
+          movesLeft: 0,
+        });
+        return;
+      }
+      const body = (await readJson(request)) as { raw?: string };
+      const raw = body.raw ?? '';
+      if (namesAPath(raw)) {
+        json(response, 400, { error: 'refused: a staff command cannot name a path' });
+        return;
+      }
+      staff.movesUsed += 1;
+      const turn = await staff.session.send(raw);
+      json(response, 200, await staffView(staff, {
+        raw: turn.raw,
+        parsed: turn.parsed,
+        message: turn.message,
+        messages: messagesFromEvents(turn.events),
+        status: turn.status,
+      }));
+    },
+  },
 ];
 
 function localModelRequest(request: IncomingMessage): boolean {
@@ -378,6 +453,47 @@ function sessionIn(
   return session;
 }
 
+function staffIn(
+  state: ServerState,
+  id: string,
+  response: ServerResponse,
+): StaffSession | undefined {
+  const staff = state.staff.get(id);
+  if (staff === undefined) {
+    json(response, 404, { error: `unknown staff session: ${id}` });
+  }
+  return staff;
+}
+
+/** A token that names a path: absolute, or climbing out of the folder. */
+function namesAPath(raw: string): boolean {
+  return /(^|\s)(\.\.|\/)/.test(raw);
+}
+
+/**
+ * What the staff door is allowed to say: the public observation and the
+ * shift's remaining moves. The snapshot's state is read here, server-side,
+ * to build the observation — and never serialised.
+ */
+async function staffView(
+  staff: StaffSession,
+  extra: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const adventure = staff.session.adventure;
+  const snapshot = await staff.session.snapshot();
+  const messages = (extra['messages'] as string[] | undefined) ?? [];
+  const observation = buildObservation(adventure, snapshot.state, messages);
+  return {
+    id: staff.session.id,
+    adventureId: adventure.id,
+    observation,
+    status: snapshot.status,
+    movesUsed: staff.movesUsed,
+    movesLeft: Math.max(0, STAFF_MAX_MOVES - staff.movesUsed),
+    ...extra,
+  };
+}
+
 function scriptedPolicyFor(
   state: ServerState,
   adventure: Adventure,
@@ -412,6 +528,7 @@ export function createSessionServer(options: SessionServerOptions = {}): Server 
     ai: aiStateFrom(options),
     adventures: options.adventures ?? ADVENTURES,
     sessions: options.sessions ?? new Map(),
+    staff: new Map(),
     runs: new Map(),
     saved: new SavedRunStore(options.savedRunsRoot ?? join(process.cwd(), 'runs', 'watched')),
     staticRoot: options.staticRoot,
