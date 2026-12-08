@@ -46,3 +46,11 @@ export function mostOutputTokensInOneRequest(allowance: number): number {
 
 /** The page game's: the most output tokens one request can come to ask for, after every retry on a cut-off reply. */
 export const MOST_OUTPUT_TOKENS_IN_ONE_REQUEST: number = mostOutputTokensInOneRequest(PAGE_GAME_LIMITS.maxOutputTokensPerTurn);
+
+/**
+ * Moves in one staff shift (warp#23492, R4), spent one per command sent
+ * through the staff door and enforced by the server. Twenty today; the
+ * owner has decided it rises to 25 when the current rosters finish, so the
+ * number lives here alone and the schedule is a one-line change.
+ */
+export const STAFF_MAX_MOVES = 20;
