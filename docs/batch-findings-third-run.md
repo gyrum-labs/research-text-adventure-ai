@@ -15,6 +15,9 @@ against the OpenRouter models API on 2026-11-14. The plan is on file
 (`runs/batch/plan.json`) and records `mission-impossible@1.0.3` and
 `hotfix-2-4-1@1.0.5`. Every cell reserved its worst case ($0.013020) before
 dispatch; nothing was refused, nothing retried, nothing ran twice.
+This write-up was published at revision `d463a34`; the plan that carried the
+dispatch revision was not committed, so the world versions and the date are the
+recording's other labels.
 
 ## What happened
 

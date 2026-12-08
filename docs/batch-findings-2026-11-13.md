@@ -17,6 +17,9 @@ The plan was written before anything ran, and it is on file with the books
 against, the prompt version and its hash, temperature 0, the budgets, and the
 prices it checked and when. Every cell reserved its worst case before it
 dispatched; no cell was refused; nothing was retried; no cell ran twice.
+This write-up was published at revision `6c15834`; the plan that carried the
+dispatch revision was not committed, so the world versions and the date are the
+recording's other labels.
 
 - Model: `deepseek/deepseek-chat` through OpenRouter, temperature 0
 - Limits: 20 turns, 30,000 total tokens, 300 output tokens per request,

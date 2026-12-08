@@ -17,6 +17,9 @@ file with the books (`runs/batch/plan.json`) and records the worlds as they
 now ship: `mission-impossible@1.0.3` and `hotfix-2-4-1@1.0.4`. Every cell
 reserved its worst case ($0.013020) before it dispatched; nothing was refused,
 nothing retried, nothing ran twice.
+This write-up was published at revision `4f7ce7c`; the plan that carried the
+dispatch revision was not committed, so the world versions and the date are the
+recording's other labels.
 
 - Model: `deepseek/deepseek-chat` through OpenRouter, temperature 0
 - Limits: 20 turns, 30,000 total tokens, 300 output tokens per request,
