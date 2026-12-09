@@ -2,8 +2,9 @@
 
 # Agent experiment roadmap
 
-The roadmap tracks ten outcomes for repeatable agent experiments. It remains open while
-spend reconciliation and the assembled acceptance check are outstanding.
+The roadmap tracks ten outcomes for repeatable agent experiments. The offline checks below
+verify current behavior and the committed comparison grid. The epic remains open for the
+evidence gaps and paid ledger reconciliation.
 Operator commands and browser workflows are in the [user guide](userguide.md).
 [Roadmap ticket](https://warp.gyrum.ai/items?q=22704).
 
@@ -11,12 +12,12 @@ Operator commands and browser workflows are in the [user guide](userguide.md).
 
 | Outcome | Status and evidence |
 | --- | --- |
-| 1. Browser selection and real-model acceptance | The browser offers the mission and the hotfix world. The retained first hotfix attempt failed after four turns, and its transcript replayed. [Browser acceptance](https://github.com/gyrum-labs/research-text-adventure-ai/pull/26). |
-| 2. Repeatability | The third batch retained ten runs per world. The mission solved 9 of 10 and the hotfix solved 4 of 10 at the recorded versions. [Batch findings](batch-findings-third-run.md). |
+| 1. Browser selection and real-model acceptance | Both baseline worlds completed in Chromium using the scripted policy. The browser acceptance PR reports that the first real-model hotfix attempt failed after four turns and replayed. Its raw transcript is held outside this checkout. [Browser acceptance](https://github.com/gyrum-labs/research-text-adventure-ai/pull/26). |
+| 2. Repeatability | The third batch reported 9 of 10 mission solves and 4 of 10 hotfix solves at the recorded versions. The offline batch tests check plan shape, refusal before spend, retained failure and exact replay. The historical plan, ledger and raw transcripts are needed for an independent recount. [Batch findings](batch-findings-third-run.md). |
 | 3. Live limits | The browser shows turns, tokens and time remaining along with the stop reason. [Live limits](https://github.com/gyrum-labs/research-text-adventure-ai/pull/36), [current page-game limits](https://github.com/gyrum-labs/research-text-adventure-ai/pull/52). |
-| 4. Saved runs and replay | Saved runs can be reopened and replayed without inference. [Run history](https://github.com/gyrum-labs/research-text-adventure-ai/pull/38). |
-| 5. Pause and resume | An explicit resume carries forward the game, public context and accumulated usage. [Pause and resume](https://github.com/gyrum-labs/research-text-adventure-ai/pull/47). |
-| 6. Context comparison | Historical matched arms and their outcomes are available. Later diagnostics exposed effects from the old output cap and loop guard. The current-limit rerun remains pending. [Initial comparison](strategy-comparison-2026-11-24.md), [follow-ups](strategy-followups-2026-11-25.md), [rerun ticket](https://warp.gyrum.ai/items?q=24897). |
+| 4. Saved runs and replay | A new Chromium context reopened and replayed both baseline scripted runs with matching chains and zero provider requests. [Run history](https://github.com/gyrum-labs/research-text-adventure-ai/pull/38). |
+| 5. Pause and resume | The server can resume the same run with its world, public memory and usage. After a Chromium page refresh the browser loses access to Resume even though the server still holds the paused run. [Pause and resume](https://github.com/gyrum-labs/research-text-adventure-ai/pull/47). |
+| 6. Context comparison | The historical scorecards report matched arms and expose effects from the old output cap and loop guard. Recounting from raw runs requires the retained operator records. The current-limit rerun remains pending. [Initial comparison](strategy-comparison-2026-11-24.md), [follow-ups](strategy-followups-2026-11-25.md), [rerun ticket](https://warp.gyrum.ai/items?q=24897). |
 | 7. Model comparison | Five live models attempted three matched hotfix seeds each at version 1.0.5. One of 15 runs solved. The reported spend was $0.221135, and the plans and transcripts are held in the operator's recovery records. [Model comparison](https://github.com/gyrum-labs/research-text-adventure-ai/pull/41). |
 | 8. Harder scenario | The archive exhibit shipped with two success routes, terminal failure and exact replay. Chromium reproduced both successes and the failure in both session modes. [Archive exhibit PR](https://github.com/gyrum-labs/research-text-adventure-ai/pull/58), [offline acceptance](../tests/roadmap/acceptance.test.ts). |
 | 9. Cooperating agents | The archive team has a scripted conservator and registrar. A public mount report and accession tag pass between the roles on one shared game. Twelve turns open the exhibit, and a five-turn run stops after both roles act. Both runs replay exactly with zero inference. [Operator command](userguide.md#run-the-archive-team), [offline acceptance](../tests/roadmap/acceptance.test.ts). |
@@ -32,9 +33,10 @@ and totals 431 lines and 11,323 bytes.
 ## Paid work
 
 Warp#22704 sets a shared $1 ceiling for its paid acceptance and research. The third repeatability
-report recorded $0.279 in cumulative roadmap spend at that point. Other recorded comparisons also
-cite a project ceiling of £15. The operator's records are required to reconcile actual charges and
-outstanding reservations against the roadmap allowance.
+report recorded $0.279 in cumulative roadmap spend at that point. The signed five-model
+comparison ticket records an owner-approved £15 ceiling for that comparison. The current-limit
+rerun needs confirmation of its governing ceiling and dated prices, plus the operator's raw
+ledgers to reconcile actual charges and outstanding reservations. [Five-model ticket](https://warp.gyrum.ai/items?q=22984).
 
 For the current-limit context rerun, ten seeds over both worlds and five contexts yields 100 runs
 per model. At the catalogue rates checked on 9 December 2026, the conservative reservation for the
@@ -43,6 +45,17 @@ remains unrun. [Published rate catalogue](https://openrouter.ai/api/v1/models).
 
 ## Remaining acceptance
 
-Close the roadmap after the offline acceptance covers the ten outcomes and the paid ledger
-reconciles. Verify that each reported experiment matches its recorded
-world version and limits. See the [roadmap acceptance criteria](https://warp.gyrum.ai/items?q=22704).
+Run `npm run check` for the assembled offline suite. The roadmap tests play both baseline worlds
+through the browser client in memory and over HTTP, exercise the archive and its team, and
+recount the committed QuestKit grid. The other checks cover the server and browser contracts.
+
+| Check | Offline verification |
+| --- | --- |
+| Limits and interruption | [Live run tests](../tests/server/live-ai.test.ts), [runner budgets](../tests/runner/budgets.test.ts) and [display tests](../tests/web/limits.test.ts) cover usage, cancellation and stop reasons. |
+| Saved runs and continuation | [Saved run tests](../tests/server/saved-runs.test.ts) verify persistence and inference-free replay. [Pause and resume tests](../tests/server/pause-resume.test.ts) verify cumulative caps and memory through the server. |
+| Paid-run mechanics | [Batch tests](../tests/runner/batch.test.ts) verify a planned twenty-cell batch, refusal before spend, unsettled reservations and replay. [Matrix tests](../tests/runner/matrix.test.ts) and [reports](../tests/cli/exp-05.test.ts) check comparison and reporting behavior with test doubles. |
+| Local preview | `curl http://127.0.0.1:8789/api/health` listed all three adventures and returned the configured limits without inference. |
+
+The epic still needs browser pause recovery after reopening, independently inspectable historical
+plans and transcripts for the paid comparisons, and a reconciled spend ledger. Verify each paid
+record against its scenario revision, limits and authorization. [Roadmap acceptance criteria](https://warp.gyrum.ai/items?q=22704).
