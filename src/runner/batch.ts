@@ -19,6 +19,7 @@ import type { LlmProvider } from '../agents/llm/provider.js';
 import type { RunBudgets } from './run.js';
 import { PAGE_GAME_LIMITS } from './limits.js';
 import { run } from './run.js';
+import { budgetModelRequest } from './request-budget.js';
 import { LlmPolicy } from '../agents/llm/policy.js';
 import { CONTEXT_STRATEGIES, type ContextStrategy } from '../agents/context.js';
 import { Transcript, readTranscript } from './transcript.js';
@@ -268,6 +269,30 @@ function round(value: number): number {
   return Math.round(value * 1e9) / 1e9;
 }
 
+/** Keep the paid requests for a cell within its token cap, including retries. */
+function boundedBatchProvider(provider: LlmProvider, budgets: RunBudgets): LlmProvider {
+  let tokensUsed = 0;
+  return {
+    id: provider.id,
+    model: provider.model,
+    async complete(request) {
+      const { inputAllowance, maxOutputTokens } = budgetModelRequest(request, { budgets, tokensUsed });
+      // A failed or unreported reply might still use what was reserved for it.
+      let chargedForRequest = inputAllowance + maxOutputTokens;
+      try {
+        const reply = await provider.complete({ ...request, maxOutputTokens });
+        if (reply.transientError === undefined) {
+          chargedForRequest = (reply.usage?.inputTokens ?? inputAllowance)
+            + (reply.usage?.outputTokens ?? maxOutputTokens);
+        }
+        return reply;
+      } finally {
+        tokensUsed += chargedForRequest;
+      }
+    },
+  };
+}
+
 /** What running a cell needs. The provider is injected so the gates run offline. */
 export interface BatchRunOptions {
   readonly root: string;
@@ -305,7 +330,7 @@ export async function runBatch(
     if (!reserveCell(ledger, record).reserved) continue;
 
     const adventure = options.adventureFor(record.world);
-    const provider = options.providerFor(record);
+    const provider = boundedBatchProvider(options.providerFor(record), plan.budgets);
     const policy = new LlmPolicy({
       adventure, provider, strategy: plan.strategy, renderer: 'json',
       thinking: false, temperature: plan.temperature,

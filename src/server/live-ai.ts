@@ -5,10 +5,10 @@ import { canonicalJson } from '../kernel/hash.js';
 import { LlmPolicy } from '../agents/llm/policy.js';
 import { PROMPT_VERSION } from '../agents/llm/prompt.js';
 import { OpenAiProvider, redact, type LlmProvider, type LlmRequest } from '../agents/llm/provider.js';
-import { DEFAULT_BUDGETS, RunBudgetExceeded, type RunBudgets, type RunResumeState } from '../runner/run.js';
+import { DEFAULT_BUDGETS, type RunBudgets, type RunResumeState } from '../runner/run.js';
 import { PRICES } from '../runner/metrics.js';
-import { CUT_OFF_RETRIES } from '../agents/policy.js';
-import { PAGE_GAME_LIMITS, outputTokensForRequest } from '../runner/limits.js';
+import { PAGE_GAME_LIMITS } from '../runner/limits.js';
+import { budgetModelRequest } from '../runner/request-budget.js';
 import { Transcript } from '../runner/transcript.js';
 
 /** Server-owned maxima for an explicitly started model demo. */
@@ -89,16 +89,6 @@ function boundedBudgets(overrides: Partial<RunBudgets> = {}): RunBudgets {
 }
 
 /**
- * How many retries on a cut-off reply came before a request, as the policy
- * says. Anything that is not a whole count is none, and no more are counted
- * than the runner will make. So a request that says nothing is a first request.
- */
-function retriesBefore(request: LlmRequest): number {
-  const said = request.cutOffRetry;
-  return typeof said === 'number' && Number.isInteger(said) ? Math.min(Math.max(said, 0), CUT_OFF_RETRIES) : 0;
-}
-
-/**
  * The server's own guard around the model service. It is exported so that it
  * can be tried as itself, with a request that asks for more than any policy
  * would. A guard tried only through the policy is held up by the policy.
@@ -111,22 +101,7 @@ export function guardedProvider(options: LiveAiOptions, signal: AbortSignal, lim
   const provider: LlmProvider = {
     id: 'openrouter', model: options.model,
     async complete(request: LlmRequest) {
-      const bytes = new TextEncoder().encode(JSON.stringify({ system: request.system, messages: request.messages })).length;
-      if (bytes > limits.maxPromptBytes) throw new RunBudgetExceeded('The AI prompt exceeded the request-size limit.');
-      // UTF-8 bytes conservatively bound text tokens; reserve extra chat framing.
-      const inputAllowance = bytes + 1024;
-      // A turn's first request gets the run's allowance. A retry on a cut-off
-      // reply gets twice the room of the request before it. The policy says
-      // which retry a request is, and a request that does not say is a first
-      // request. So the server holds a first request to the allowance without
-      // taking the policy's word for which it is. No request gets more than it
-      // asked for, or more than the run has left. The numbers come from the
-      // run's budgets and not from the page game's, so a server that lowers
-      // the allowance lowers the ceiling.
-      const due = outputTokensForRequest(limits.budgets.maxOutputTokensPerTurn, retriesBefore(request));
-      const maxOutputTokens = Math.min(request.maxOutputTokens ?? due, due,
-        limits.budgets.maxTotalTokens - tokensUsed - inputAllowance);
-      if (maxOutputTokens < 1) throw new RunBudgetExceeded('The next model request would exceed the token budget.');
+      const { inputAllowance, maxOutputTokens } = budgetModelRequest(request, { ...limits, tokensUsed });
       // Which retry it was is for the guard alone, and is not sent on.
       const { cutOffRetry: _said, ...askedFor } = request;
       try {
