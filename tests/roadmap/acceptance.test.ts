@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { adventureById } from '../../src/adventures/index.js';
+import { adventureById, goldPathFor } from '../../src/adventures/index.js';
 import { ScriptedPolicy } from '../../src/agents/scripted.js';
 import { runAgent } from '../../src/cli/agent.js';
 import { replayTranscript } from '../../src/runner/replay.js';
@@ -10,6 +10,9 @@ import { run } from '../../src/runner/run.js';
 import { readTranscript, Transcript } from '../../src/runner/transcript.js';
 import { openSession } from '../../src/web/client.js';
 import { scenarioChoices } from '../../src/web/scenario.js';
+import { startSessionServer } from '../../src/server/server.js';
+import questKitPlan from '../../configs/matrix.live-questjs-full.json';
+import questKitGrid from '../../results/exp-08/summary.json';
 
 const archive = 'archive-exhibit';
 const conditionCheck = ['take condition sheet', 'go workshop', 'check mount'];
@@ -261,5 +264,52 @@ describe('roadmap outcome 9: cooperating archive agents', () => {
     expect(records.some((record) => record.type === 'handoff')).toBe(false);
     expect(actions).toHaveLength(6);
     expect(actions.every((action) => action.actor === 'conservator')).toBe(true);
+  });
+});
+
+
+describe('assembled roadmap acceptance', () => {
+  it('plays both baseline worlds through the browser client on either side of the HTTP boundary', async () => {
+    const started = await startSessionServer();
+    try {
+      const health = await fetch(new URL('/api/health', started.url)).then((response) => response.json());
+      expect(health).toMatchObject({ ok: true, ai: null, adventures: scenarioChoices().map(({ id }) => id) });
+
+      for (const adventureId of ['mission-impossible', 'hotfix-2-4-1']) {
+        const memory = await openSession({ mode: 'memory', adventureId });
+        const http = await openSession({ mode: 'http', baseUrl: started.url, adventureId });
+        for (const command of goldPathFor(adventureId)) {
+          const expected = await memory.send(command);
+          expect(await http.send(command)).toMatchObject({
+            hash: expected.hash, observation: expected.observation, status: expected.status,
+          });
+        }
+        expect((await http.snapshot()).state.status).toBe('success');
+      }
+    } finally {
+      await started.close();
+    }
+  });
+
+  it('recounts the published QuestKit results from the full planned grid', () => {
+    const { conditions, models, seeds } = questKitPlan;
+    const { cells, counts, totals } = questKitGrid;
+    const groups = models.flatMap(({ id }) => conditions.map((condition) => `${id}/${condition}`));
+    const expected = groups.flatMap((group) =>
+      Array.from({ length: seeds }, (_, index) => `${group}/${index + 1}`),
+    );
+    expect(cells.map(({ model, condition, seed }) => `${model}/${condition}/${seed}`).sort())
+      .toEqual(expected.sort());
+    expect(counts.map(({ model, condition }) => `${model}/${condition}`).sort()).toEqual(groups.sort());
+    for (const group of counts) {
+      const attempted = cells.filter(({ model, condition }) => model === group.model && condition === group.condition);
+      expect(group.runs).toBe(attempted.length);
+      expect(group.solved).toBe(attempted.filter(({ outcome }) => outcome === 'success').length);
+    }
+    expect(totals).toMatchObject({
+      runs: cells.length,
+      solved: cells.filter(({ outcome }) => outcome === 'success').length,
+    });
+    expect(totals).toMatchObject({ runs: 150, solved: 20 });
   });
 });
