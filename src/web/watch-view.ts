@@ -108,23 +108,30 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     return choices.find(choice => choiceToValue(choice) === policy.value);
   };
 
+  const updateStopLabel = (): void => {
+    if (pausedRunId !== undefined) {
+      stopButton.textContent = 'Discard paused run';
+      return;
+    }
+    const kind = active === undefined ? chosen()?.kind : activeIsAgent ? 'agent' : 'free';
+    stopButton.textContent = kind === 'agent' ? 'Stop AI run' : 'Stop watching';
+  };
+
   const updatePolicy = (): void => {
     const choice = chosen();
+    updateStopLabel();
     if (choice === undefined) {
       start.textContent = 'Start';
-      stopButton.textContent = 'Stop';
       element(root, '.watch-note').textContent =
         'The selected agent is not offered by this server, so there is nothing to start.';
       return;
     }
     if (choice.kind === 'agent') {
       start.textContent = 'Start AI run';
-      stopButton.textContent = 'Stop AI run';
       element(root, '.watch-note').textContent = describeAgent(choice.described);
       return;
     }
     start.textContent = 'Start demo';
-    stopButton.textContent = 'Stop watching';
     const free = choice.note;
     const hint = choices.some(candidate => candidate.kind === 'agent')
       ? `${free} Choose an AI agent in Policy for real model play.`
@@ -257,7 +264,8 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     policy.disabled = running;
     stopButton.disabled = !running && pausedRunId === undefined;
     pause.disabled = !running || !activeIsAgent;
-    resume.disabled = pausedRunId === undefined;
+    resume.disabled = running || pausedRunId === undefined;
+    updateStopLabel();
   };
 
   /** Tell the server to let a paused run go: stopping a paused run discards it. */
@@ -387,8 +395,11 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
 
   start.addEventListener('click', () => { void startWatching(); });
   stopButton.addEventListener('click', () => {
-    const choice = chosen();
-    stopWatching(choice !== undefined && choice.kind === 'agent'
+    if (pausedRunId !== undefined) {
+      stopWatching('Discarded the paused run.');
+      return;
+    }
+    stopWatching(activeIsAgent
       ? 'Stopped the AI run.'
       : 'Stopped watching. The bounded demo may finish on the server.');
   });
@@ -412,7 +423,9 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     void (async () => {
       try {
         await resumeRun({ baseUrl: options.baseUrl, id, fetch: fetchLike });
+        if (active?.controller !== controller) return;
         pausedRunId = undefined;
+        updateStopLabel();
         status.textContent = 'Resuming…';
         // The transcript stays: the resumed half appends to what was watched.
         await attachRun({ baseUrl: options.baseUrl, id, signal: controller.signal,

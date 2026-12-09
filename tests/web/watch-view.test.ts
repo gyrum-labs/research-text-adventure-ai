@@ -231,6 +231,7 @@ describe('the watched-run panel — pause and resume', () => {
         await settle();
       }
       expect(part(root, 'watch-resume').disabled).toBe(false);
+      expect(part(root, 'watch-stop').textContent).toBe('Discard paused run');
       expect(part(root, 'watch-output').textContent).toContain('Briefing Room');
       expect(part(root, 'watch-status').textContent).toContain('170 tokens');
       expect(part(root, 'watch-limits').textContent).toContain('turn 2 of 25');
@@ -238,6 +239,7 @@ describe('the watched-run panel — pause and resume', () => {
       expect(fetch.mock.calls.some(([url]) => url.endsWith('/resume') || url.endsWith('/stream'))).toBe(false);
 
       part(root, 'watch-resume').fire('click');
+      expect(part(root, 'watch-resume').disabled).toBe(true);
       await settle();
       expect(fetch.mock.calls.some(([url]) => url.endsWith('/run%2Fheld/resume'))).toBe(true);
       stream.push({ type: 'resumed', data: {} });
