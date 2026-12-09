@@ -204,6 +204,41 @@ beforeAll(async () => {
   realObservation = buildObservation(adventure, snapshot.state);
 });
 describe('the watched-run panel — pause and resume', () => {
+  it('reopens a paused run in a fresh panel and resumes it only on request (warp#24957)', async () => {
+    const root = watchPanel();
+    const stream = lateStream();
+    const fetch = vi.fn((url: string) => {
+      if (url.endsWith('/api/runs/paused')) {
+        return Promise.resolve(Response.json({ paused: {
+          id: 'run/held', adventureId: 'mission-impossible', turn: 2, elapsedMs: 3600,
+          budgets: { maxTurns: 25, maxTotalTokens: 40000, maxWallClockMs: 120000 },
+          usage: { inputTokens: 160, outputTokens: 10, tokensUsed: 170, estimatedCostUsd: 0.0001 },
+          observation: realObservation,
+        } }));
+      }
+      if (url.endsWith('/resume')) return Promise.resolve(Response.json({ id: 'run/held', resumed: true }));
+      if (url.endsWith('/stream')) return Promise.resolve(stream.response);
+      if (url.endsWith('/saved')) return Promise.resolve(Response.json({ runs: [] }));
+      return Promise.resolve(Response.json({ ai: null }));
+    });
+    mountWatchView(panel(root), { baseUrl: 'http://demo.test', adventureId: 'mission-impossible', fetch });
+
+    await settle();
+    expect(part(root, 'watch-resume').disabled).toBe(false);
+    expect(part(root, 'watch-output').textContent).toContain('Briefing Room');
+    expect(part(root, 'watch-status').textContent).toContain('170 tokens');
+    expect(part(root, 'watch-limits').textContent).toContain('turn 2 of 25');
+    expect(part(root, 'watch-limits').textContent).toContain('4s of 120s');
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('/resume') || url.endsWith('/stream'))).toBe(false);
+
+    part(root, 'watch-resume').fire('click');
+    await settle();
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('/run%2Fheld/resume'))).toBe(true);
+    stream.push({ type: 'resumed', data: {} });
+    stream.end();
+    await settle();
+  });
+
   it('pauses a running agent run and says what is held', async () => {
     const root = watchPanel();
     const requests: Array<{ url: string; method?: string }> = [];
