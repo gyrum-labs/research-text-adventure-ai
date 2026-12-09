@@ -1,7 +1,7 @@
 /*
  * Choosing a world in the browser.
  *
- * The browser ships two adventures and the person using it decides which
+ * The browser ships several adventures and the person using it decides which
  * one to play. These checks are about the decision itself: which worlds are
  * on offer, what happens to a world that does not exist, and what a switch
  * does to the run being watched. A switch has one job that matters more
@@ -46,6 +46,7 @@ describe('the worlds on offer', () => {
     expect(scenarioChoices()).toEqual([
       { id: missionImpossible.id, title: missionImpossible.title },
       { id: hotfix.id, title: hotfix.title },
+      { id: 'archive-exhibit', title: 'The Archive Exhibit' },
     ]);
   });
 
