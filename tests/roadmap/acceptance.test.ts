@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { adventureById } from '../../src/adventures/index.js';
 import { ScriptedPolicy } from '../../src/agents/scripted.js';
+import { runAgent } from '../../src/cli/agent.js';
 import { replayTranscript } from '../../src/runner/replay.js';
 import { run } from '../../src/runner/run.js';
-import { Transcript } from '../../src/runner/transcript.js';
+import { readTranscript, Transcript } from '../../src/runner/transcript.js';
 import { openSession } from '../../src/web/client.js';
 import { scenarioChoices } from '../../src/web/scenario.js';
 
@@ -154,5 +155,111 @@ describe('roadmap outcome 8: the archive exhibit', () => {
     const second = await recordAndReplay(throughRecords);
     expect(second.hashes).toEqual(first.hashes);
     expect(second.result.outcome).toBe(first.result.outcome);
+  });
+});
+
+async function recordCooperation(maxTurns?: number, adventure = adventureById(archive)) {
+  const directory = mkdtempSync(join(tmpdir(), 'archive-team-'));
+  try {
+    const file = join(directory, 'run.jsonl');
+    await runAgent({ adventure, policy: 'cooperative', maxTurns, transcriptPath: file, quiet: true });
+    const records = readTranscript(file);
+    const actions = records.filter((record) => record.type === 'command');
+    const replay = replayTranscript(file, adventure);
+    const reproduced = new Transcript(join(directory, 'reproduced.jsonl'));
+    const result = await run({
+      adventure,
+      policy: new ScriptedPolicy(actions.map((action) => String(action.raw))),
+      maxTurns: Number(records[0]?.maxTurns),
+      transcript: reproduced,
+    });
+    const statesAndViews = (entries: typeof records) =>
+      entries.filter((record) => record.type === 'state' || record.type === 'observation');
+    expect(statesAndViews(reproduced.all())).toEqual(statesAndViews(records));
+    expect(records.at(-1)).toMatchObject({
+      data: { outcome: result.outcome, hash: result.hash, turns: result.turns },
+    });
+    return { records, actions, replay };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+describe('roadmap outcome 9: cooperating archive agents', () => {
+  it('hands the observed mount result and accession tag to the registrar on the same run', async () => {
+    const { records, actions, replay } = await recordCooperation();
+    const handoffIndex = records.findIndex((record) => record.type === 'handoff');
+    const handoff = records[handoffIndex];
+    expect(handoff).toMatchObject({
+      turn: 4,
+      from: 'conservator',
+      to: 'registrar',
+      mountCheck: 'Record the mount check',
+      accessionTag: 'accession tag',
+    });
+    expect(records[handoffIndex - 1]).toMatchObject({
+      type: 'observation',
+      data: {
+        room: { id: 'workshop' },
+        goals: expect.arrayContaining([{ id: 'mount', text: 'Record the mount check', status: 'complete' }]),
+        inventory: expect.arrayContaining([expect.objectContaining({ id: 'accession-tag' })]),
+      },
+    });
+    const observations = records.filter((record) => record.type === 'observation');
+    for (const observation of observations) {
+      expect(Object.keys(observation.data as object).sort()).toEqual([
+        'exits', 'goals', 'inventory', 'messages', 'room', 'turn', 'visible',
+      ]);
+    }
+    expect(actions.slice(0, 4).every((action) => action.actor === 'conservator')).toBe(true);
+    expect(actions[3]).toMatchObject({ raw: 'check mount' });
+    expect(actions.slice(4).every((action) => action.actor === 'registrar')).toBe(true);
+    expect(actions.slice(4).map((action) => action.raw)).toContain(`certify ${handoff?.accessionTag}`);
+    expect(records[0]).toMatchObject({ provider: null, model: null, policy: 'cooperative' });
+    expect(records.at(-1)).toMatchObject({
+      type: 'metrics',
+      data: { outcome: 'success', turns: 12, tokensUsed: 0 },
+    });
+    expect(replay).toMatchObject({ ok: true, steps: 12, mismatch: null, finalState: { status: 'success' } });
+  });
+
+  it('spends one shared budget across the transfer and retains a replay of the stopped run', async () => {
+    const { records, actions, replay } = await recordCooperation(5);
+    expect(records[0]).toMatchObject({ maxTurns: 5 });
+    expect(actions.map((action) => action.actor)).toEqual([
+      'conservator', 'conservator', 'conservator', 'conservator', 'registrar',
+    ]);
+    expect(records.at(-1)).toMatchObject({
+      type: 'metrics',
+      data: { outcome: 'budget_exhausted', turns: 5, tokensUsed: 0 },
+    });
+    expect(replay).toMatchObject({ ok: true, steps: 5, mismatch: null, finalState: { status: 'running' } });
+  });
+
+  it('refuses registrar clearance before the mount check', async () => {
+    const earlySubmission = throughRecords.filter((command) =>
+      command !== 'check mount' && command !== 'open exhibit',
+    );
+    const { result } = await recordAndReplay(earlySubmission);
+    expect(result.events).toContainEqual(expect.objectContaining({
+      type: 'action_failed',
+      message: 'The gallery still needs the mount check before it can accept the copy.',
+    }));
+    expect(result.state.flags.cleared).toBe(false);
+  });
+
+  it('leaves the conservator in control when the public mount goal remains incomplete', async () => {
+    const base = adventureById(archive);
+    const adventure = {
+      ...base,
+      goals: base.goals.map((goal) => goal.id === 'mount'
+        ? { ...goal, achievedWhen: [{ op: 'flag' as const, key: 'withheld_confirmation', value: true }] }
+        : goal),
+    };
+    const { records, actions, replay } = await recordCooperation(6, adventure);
+    expect(replay.finalState.flags.mount_checked).toBe(true);
+    expect(records.some((record) => record.type === 'handoff')).toBe(false);
+    expect(actions).toHaveLength(6);
+    expect(actions.every((action) => action.actor === 'conservator')).toBe(true);
   });
 });

@@ -4,15 +4,18 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Adventure } from '../kernel/types.js';
+import { ArchiveTeam } from '../agents/archive-team.js';
 import { ScriptedPolicy } from '../agents/scripted.js';
 import { RandomPolicy } from '../agents/random.js';
 import type { AgentPolicy } from '../agents/policy.js';
-import { run } from '../runner/run.js';
+import { DEFAULT_MAX_TURNS, run } from '../runner/run.js';
+import { PAGE_GAME_LIMITS } from '../runner/limits.js';
 import { renderObservation } from '../kernel/render.js';
 import { Transcript } from '../runner/transcript.js';
 import { goldPathFor } from '../adventures/index.js';
 
-export type PolicyName = 'scripted' | 'random';
+/** The offline policies available through the agent command. */
+export type PolicyName = 'scripted' | 'random' | 'cooperative';
 
 export interface AgentOptions {
   adventure: Adventure;
@@ -23,12 +26,17 @@ export interface AgentOptions {
   quiet?: boolean;
 }
 
+/** Run the selected policy and write its transcript and summary. */
 export async function runAgent(options: AgentOptions): Promise<void> {
   const seed = options.seed ?? 1;
-  const policy: AgentPolicy =
-    options.policy === 'scripted'
-      ? new ScriptedPolicy(goldPathFor(options.adventure.id))
-      : new RandomPolicy(options.adventure, seed);
+  const team = options.policy === 'cooperative';
+  const maxTurns = options.maxTurns ?? (team ? PAGE_GAME_LIMITS.maxTurns : DEFAULT_MAX_TURNS);
+  if (team && options.adventure.id !== 'archive-exhibit') {
+    throw new Error('The cooperative policy requires --scenario archive-exhibit.');
+  }
+  if (team && (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > PAGE_GAME_LIMITS.maxTurns)) {
+    throw new Error(`The cooperative turn budget must be an integer from 1 to ${PAGE_GAME_LIMITS.maxTurns}.`);
+  }
 
   const transcriptPath =
     options.transcriptPath ?? `runs/${options.policy}-${seed}/${options.adventure.id}.jsonl`;
@@ -40,14 +48,28 @@ export async function runAgent(options: AgentOptions): Promise<void> {
     adventure: options.adventure.id,
     adventureVersion: options.adventure.version,
     adventureHash: 'sha256:unversioned',
-    policy: policy.id,
+    policy: options.policy,
     provider: null,
     model: null,
     seed,
-    maxTurns: options.maxTurns ?? 30,
+    maxTurns,
     startedAt: new Date().toISOString(),
     engineVersion: '0.1.0',
   });
+
+  let policy: AgentPolicy;
+  if (team) {
+    policy = new ArchiveTeam((handoff) => {
+      transcript.write({ type: 'handoff', ...handoff });
+      if (!options.quiet) {
+        console.log(`handoff ${handoff.from} -> ${handoff.to}: mount checked, ${handoff.accessionTag} held.`);
+      }
+    });
+  } else {
+    policy = options.policy === 'scripted'
+      ? new ScriptedPolicy(goldPathFor(options.adventure.id))
+      : new RandomPolicy(options.adventure, seed);
+  }
 
   // The room is shown when it changes, so a headless run reads like a
   // transcript of somebody playing rather than a list of outcomes.
@@ -55,8 +77,12 @@ export async function runAgent(options: AgentOptions): Promise<void> {
   const result = await run({
     adventure: options.adventure,
     policy,
-    maxTurns: options.maxTurns,
+    maxTurns,
+    budgets: team ? PAGE_GAME_LIMITS : undefined,
     transcript,
+    onCommand: ({ raw }) => {
+      if (policy.actor !== undefined && !options.quiet) console.log(`${policy.actor}> ${raw}`);
+    },
     onObservation: (observation) => {
       if (options.quiet) return;
       if (observation.room.id === lastRoom) return;
@@ -76,7 +102,7 @@ export async function runAgent(options: AgentOptions): Promise<void> {
   if (!options.quiet) {
     console.log('');
     console.log(`outcome: ${result.outcome}`);
-    console.log(`turns:   ${result.turns}`);
+    console.log(`turns:   ${result.turns}${team ? ` / ${maxTurns}` : ''}`);
     console.log(`hash:    ${result.hash}`);
   }
   console.log(`transcript: ${transcriptPath}`);

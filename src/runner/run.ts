@@ -572,13 +572,15 @@ export async function run(options: RunOptions): Promise<RunResult> {
     }
 
     commands.push(raw);
+    const actor = policy.actor;
+    const attribution = actor === undefined ? {} : { actor };
     options.onCommand?.({ turn, raw });
     const parsed = parseCommand(adventure, state, raw);
     if (!parsed.ok) {
       parseErrors += 1;
       messages = [parsed.message];
       events.push({ type: 'parse_error', raw, message: parsed.message, turn });
-      options.transcript?.write({ type: 'parse_error', turn, raw, message: parsed.message });
+      options.transcript?.write({ type: 'parse_error', turn, raw, message: parsed.message, ...attribution });
       options.onMessage?.(parsed.message);
 
       if (parseErrors >= budgets.maxParseErrors) {
@@ -624,6 +626,7 @@ export async function run(options: RunOptions): Promise<RunResult> {
       raw,
       verb: parsed.command.verb,
       args: parsed.command.args,
+      ...attribution,
     });
     options.transcript?.write({ type: 'events', turn, data: transition.events });
     options.transcript?.write({

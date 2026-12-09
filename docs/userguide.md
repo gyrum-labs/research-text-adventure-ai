@@ -121,6 +121,32 @@ and compares the hash chain:
 npm run replay -- runs/<file>.jsonl
 ```
 
+## Run the archive team
+
+The conservator checks the mount and passes the public result and accession tag to the registrar.
+The registrar uses the tag to obtain a certified copy, submit it and open the exhibit. They act
+on one game state with a shared inventory and a single turn limit. The scripted run uses zero
+inference.
+
+```sh
+npm run agent -- --scenario archive-exhibit --policy cooperative --out runs/archive-team.jsonl
+npm run replay -- --scenario archive-exhibit runs/archive-team.jsonl
+```
+
+The successful run opens the exhibit in 12 turns. The terminal prints each role's commands and
+the handoff. The JSON Lines transcript records an `actor` on each command, the public handoff and
+the combined turn and token totals. The summary file reports the outcome and final hash.
+
+To see both roles act before the turn limit ends the run, use a five-turn budget.
+
+```sh
+npm run agent -- --scenario archive-exhibit --policy cooperative --max-turns 5 --out runs/archive-team-limited.jsonl
+npm run replay -- --scenario archive-exhibit runs/archive-team-limited.jsonl
+```
+
+The five-turn run reports `budget_exhausted` and retains the game in progress. Replay reproduces
+all five commands and their state hashes.
+
 ## Play and watch in the browser
 
 Build the page and start the optional demo server:
