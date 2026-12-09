@@ -32,11 +32,16 @@ and totals 431 lines and 11,323 bytes.
 
 ## Paid work
 
-Warp#22704 sets a shared $1 ceiling for its paid acceptance and research. The third repeatability
-report recorded $0.279 in cumulative roadmap spend at that point. The signed five-model
-comparison ticket records an owner-approved £15 ceiling for that comparison. The current-limit
-rerun needs confirmation of its governing ceiling and dated prices, plus the operator's raw
-ledgers to reconcile actual charges and outstanding reservations. [Five-model ticket](https://warp.gyrum.ai/items?q=22984).
+The original roadmap sets a shared $1 ceiling. The third repeatability report records $0.279
+in cumulative roadmap spend at that point. The five-model comparison records the owner raising
+the ceiling to £15. The later limits ticket uses £15 for its planned 105-run comparison, and the
+staff ticket names £15 as the approved project ceiling with $2.93 booked at its snapshot.
+[Original roadmap](https://warp.gyrum.ai/items?q=22704), [five-model comparison](https://warp.gyrum.ai/items?q=22984),
+[limits ticket](https://warp.gyrum.ai/items?q=23474), [staff ticket](https://warp.gyrum.ai/items?q=23492).
+
+The current-limit rerun needs the operator's raw ledgers to reconcile charges and outstanding
+reservations. The historical comparison locates its plans, ledgers and transcripts outside the
+repository. Its published scorecards are available in Git. [Historical comparison](strategy-comparison-2026-11-24.md).
 
 For the current-limit context rerun, ten seeds over both worlds and five contexts yields 100 runs
 per model. At the catalogue rates checked on 9 December 2026, the conservative reservation for the
@@ -53,7 +58,7 @@ recount the committed QuestKit grid. The other checks cover the server and brows
 | --- | --- |
 | Limits and interruption | [Live run tests](../tests/server/live-ai.test.ts), [runner budgets](../tests/runner/budgets.test.ts) and [display tests](../tests/web/limits.test.ts) cover usage, cancellation and stop reasons. |
 | Saved runs and continuation | [Saved run tests](../tests/server/saved-runs.test.ts) verify persistence and inference-free replay. [Pause and resume tests](../tests/server/pause-resume.test.ts) verify cumulative caps and memory through the server. |
-| Paid-run mechanics | [Batch tests](../tests/runner/batch.test.ts) verify a planned twenty-cell batch, refusal before spend, unsettled reservations and replay. [Matrix tests](../tests/runner/matrix.test.ts) and [reports](../tests/cli/exp-05.test.ts) check comparison and reporting behavior with test doubles. |
+| Paid-run mechanics | [Batch tests](../tests/runner/batch.test.ts) verify a planned twenty-cell batch, refusal before spend, clipping initial requests and cutoff retries, unsettled reservations and replay. [Matrix tests](../tests/runner/matrix.test.ts) and [reports](../tests/cli/exp-05.test.ts) check comparison and reporting behavior with test doubles. |
 | Local preview | `curl http://127.0.0.1:8789/api/health` listed all three adventures and returned the configured limits without inference. |
 
 The epic still needs independently inspectable historical plans and transcripts for the paid
