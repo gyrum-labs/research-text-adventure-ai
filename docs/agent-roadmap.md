@@ -18,7 +18,7 @@ Operator commands and browser workflows are in the [user guide](userguide.md).
 | 5. Pause and resume | An explicit resume carries forward the game, public context and accumulated usage. [Pause and resume](https://github.com/gyrum-labs/research-text-adventure-ai/pull/47). |
 | 6. Context comparison | Historical matched arms and their outcomes are available. Later diagnostics exposed effects from the old output cap and loop guard. The current-limit rerun remains pending. [Initial comparison](strategy-comparison-2026-11-24.md), [follow-ups](strategy-followups-2026-11-25.md), [rerun ticket](https://warp.gyrum.ai/items?q=24897). |
 | 7. Model comparison | Five live models attempted three matched hotfix seeds each at version 1.0.5. One of 15 runs solved. The reported spend was $0.221135, and the plans and transcripts are held in the operator's recovery records. [Model comparison](https://github.com/gyrum-labs/research-text-adventure-ai/pull/41). |
-| 8. Harder scenario | The archive exhibit has an offline implementation with two success routes, terminal failure and exact replay. Review and merge are pending. [Archive exhibit ticket](https://warp.gyrum.ai/items?q=24920). |
+| 8. Harder scenario | The archive exhibit shipped with two success routes, terminal failure and exact replay. Chromium reproduced both successes and the failure in both session modes. [Archive exhibit PR](https://github.com/gyrum-labs/research-text-adventure-ai/pull/58), [offline acceptance](../tests/roadmap/acceptance.test.ts). |
 | 9. Cooperating agents | Open. Acceptance requires distinct player roles, an observable handoff, attributed actions, a shared budget and a replayable record. |
 | 10. QuestJS family comparison | The independently owned QuestKit port and differential tests cover the scenario and gold path. The retained final grid contains 20 solves in 150 runs across three models, five conditions and ten seeds. [Merged comparison](https://github.com/gyrum-labs/research-text-adventure-ai/pull/27), [retained grid](../results/exp-08/summary.json). |
 
@@ -42,6 +42,6 @@ remains unrun. [Published rate catalogue](https://openrouter.ai/api/v1/models).
 
 ## Remaining acceptance
 
-Close the roadmap after both new outcomes have merged, the offline acceptance covers the ten
+Close the roadmap after cooperation has merged, the offline acceptance covers the ten
 outcomes and the paid ledger reconciles. Verify that each reported experiment matches its recorded
 world version and limits. See the [roadmap acceptance criteria](https://warp.gyrum.ai/items?q=22704).
