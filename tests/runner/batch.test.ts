@@ -38,6 +38,8 @@ import { readTranscript } from '../../src/runner/transcript.js';
 import { replayTranscript } from '../../src/runner/replay.js';
 import type { LlmProvider } from '../../src/agents/llm/provider.js';
 import type { Adventure } from '../../src/kernel/types.js';
+import { goldPathFor } from '../../src/adventures/index.js';
+import type { ReplyRecord } from '../../src/agents/policy.js';
 
 const PRICES = { source: 'openrouter models api', checkedAt: '2026-11-13T00:00:00Z',
   inputPerMillion: 0.32, outputPerMillion: 0.89 };
@@ -251,7 +253,10 @@ describe('running the batch', () => {
     expect(failed.length).toBe(20);
     const outcomes = new Set(failed.map(cell => cell.outcome));
     expect(outcomes.size).toBeGreaterThan(0);
+    expect(ledger.cells.every(cell => cell.chargeState === 'unsettled' && cell.costUsd === undefined)).toBe(true);
+    expect(ledger.reservedUsd).toBeCloseTo(plan.worstCasePerRunUsd * 20, 6);
     const spentOnFailures = ledger.spentUsd;
+    expect(spentOnFailures).toBe(0);
 
     const second = runBatch(plan, ledger, { ...options, providerFor: () => answeringProvider(calls) });
     await second;
@@ -260,6 +265,50 @@ describe('running the batch', () => {
     expect(calls.count).toBe(0);
     expect(ledger.cells.filter(cell => cell.outcome !== 'success')).toHaveLength(failed.length);
     expect(ledger.spentUsd).toBe(spentOnFailures);
+  });
+
+  it.each([
+    { firstReply: 'failed', expectedInput: 100, expectedOutput: 20 },
+    { firstReply: 'missing some usage', expectedInput: 95, expectedOutput: 18 },
+  ])('retains a hold after a $firstReply reply even when the run solves (warp#24965)', async (
+    { firstReply, expectedInput, expectedOutput },
+  ) => {
+    const root = tmpRoot();
+    const plan = buildPlan({
+      ...planInput(), worlds: [hotfix], runsPerWorld: 1, maxPerRunUsd: 0.05,
+      budgets: { ...BATCH_BUDGETS, providerRetryDelayMs: 0 },
+    });
+    persistPlan(plan, root);
+    const ledger = openLedger(plan);
+    const route = [...goldPathFor(hotfix.id)];
+    let calls = 0;
+    const provider: LlmProvider = {
+      id: plan.model.provider,
+      model: plan.model.model,
+      async complete() {
+        calls += 1;
+        if (calls === 1 && firstReply === 'failed') return { text: '', transientError: 'fixture response lost' };
+        if (calls === 1) return { text: `COMMAND: ${route.shift()}`, usage: { inputTokens: 5 } };
+        return { text: `COMMAND: ${route.shift()}`, usage: { inputTokens: 10, outputTokens: 2 } };
+      },
+    };
+    await runBatch(plan, ledger, { root, providerFor: () => provider, adventureFor: () => hotfix });
+
+    const saved = loadLedger(root);
+    const cell = saved.cells[0]!;
+    expect(cell).toMatchObject({
+      status: 'attempted', outcome: 'success', chargeState: 'unsettled',
+      reservationUsd: plan.worstCasePerRunUsd, inputTokens: expectedInput, outputTokens: expectedOutput, replayOk: true,
+    });
+    expect(cell.costUsd).toBeUndefined();
+    expect(summarise(saved)).toMatchObject({ spentUsd: 0, unsettledHolds: 1, unsettledUsd: plan.worstCasePerRunUsd });
+    const reply = readTranscript(cell.transcriptPath!).find(record => record.type === 'reply')?.data as ReplyRecord;
+    expect(reply.attempts[0]?.outputTokens).toBeUndefined();
+
+    const requests = calls;
+    await runBatch(plan, saved, { root, providerFor: () => provider, adventureFor: () => hotfix });
+    expect(calls).toBe(requests);
+    expect(loadLedger(root)).toEqual(saved);
   });
 
   it('resumes with only the outstanding cells', async () => {
