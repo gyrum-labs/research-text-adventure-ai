@@ -4,7 +4,7 @@ import type { FetchLike } from '../session/http.js';
 /** The public records emitted by the optional demo server. */
 export type RunRecord =
   | { type: 'run_started'; data: { provider: string; model: string; budgets: { maxTurns: number; maxTotalTokens: number; maxWallClockMs: number } } }
-  | { type: 'usage'; data: { inputTokens: number; outputTokens: number; tokensUsed: number; estimatedCostUsd: number | null; estimated?: boolean } }
+  | { type: 'usage'; data: UsageView & { inputTokens: number; outputTokens: number } }
   | { type: 'observation'; turn: number; data: Observation }
   | { type: 'command'; turn: number; raw: string }
   | { type: 'message'; text: string }
@@ -89,6 +89,23 @@ export async function pauseRun(options: { baseUrl: string; id: string; fetch?: F
   const fetchLike = options.fetch ?? globalThis.fetch;
   await checkedResponse(await fetchLike(`${base}/api/runs/${encodeURIComponent(options.id)}/pause`,
     { method: 'POST', headers: { 'content-type': 'application/json' } }));
+}
+
+/** Read the server's public paused state without starting its stream. */
+export async function reopenPausedRun(baseUrl: string, fetchLike: FetchLike): Promise<PausedRunView | null> {
+  const base = baseUrl.replace(/\/+$/, '');
+  const response = await checkedResponse(await fetchLike(`${base}/api/runs/paused`));
+  return (await response.json() as { paused?: PausedRunView | null }).paused ?? null;
+}
+
+interface PausedRunView {
+  id: string;
+  adventureId: string;
+  turn: number;
+  elapsedMs: number;
+  usage: Extract<RunRecord, { type: 'usage' }>['data'];
+  budgets: BudgetsView;
+  observation: Observation;
 }
 
 /** Ask the server to continue a paused model demo. Refused with a reason if it cannot. */

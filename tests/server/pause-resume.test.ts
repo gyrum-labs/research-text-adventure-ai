@@ -58,10 +58,10 @@ function demo(budgets: Record<string, number> = {}) {
   }) };
 }
 
-async function open(url: string): Promise<Response> {
+async function open(url: string, model?: string): Promise<Response> {
   return fetch(`${url}/api/runs`, { method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ adventureId: adventure.id, policy: 'llm' }) });
+    body: JSON.stringify({ adventureId: adventure.id, policy: 'llm', model }) });
 }
 
 /** Read a run stream until a record of `stopType` arrives, then hang up. */
@@ -98,11 +98,17 @@ async function untilRequests(requests: string[], count: number): Promise<void> {
 describe('pausing and resuming a live run', () => {
   it('pauses mid-mission and resumes the same mission with the same memory', async () => {
     const requests: string[] = [];
-    scriptedModel(requests, [2]);
+    scriptedModel(requests, [2, 4]);
     const f = demo();
-    const started = await startSessionServer({ liveAi: f.liveAi });
+    const defaultDemo = createLiveAiDemo({
+      apiKey: secret, model: 'openai/gpt-4.1-mini', transcriptRoot: f.transcriptRoot,
+    });
+    const demos = [defaultDemo, f.liveAi];
+    const started = await startSessionServer({
+      liveAis: { demos: new Map(demos.map((one) => [one.metadata.model, one])), models: demos.map((one) => one.metadata) },
+    });
     try {
-      const { id } = await (await open(started.url)).json() as { id: string };
+      const { id } = await (await open(started.url, f.liveAi.metadata.model)).json() as { id: string };
       const response = await fetch(`${started.url}/api/runs/${id}/stream`);
       const reading = collectUntil(response, 'paused');
       // The pause lands while the third model call is in flight.
@@ -126,6 +132,26 @@ describe('pausing and resuming a live run', () => {
       expect(lines.filter(record => record.type === 'paused')).toHaveLength(1);
       expect(JSON.stringify(lines)).not.toContain('run_ended');
 
+      // regression: warp#24957. A fresh watch panel reads just the public paused snapshot.
+      const rejected = await fetch(`${started.url}/api/runs/paused`, {
+        headers: { origin: 'https://other.example' },
+      });
+      expect(rejected.status).toBe(403);
+      const responseAfterReload = await fetch(`${started.url}/api/runs/paused`);
+      expect(responseAfterReload.status).toBe(200);
+      const { paused: reopened } = await responseAfterReload.json();
+      expect(Object.keys(reopened).sort()).toEqual([
+        'adventureId', 'budgets', 'elapsedMs', 'id', 'observation', 'turn', 'usage',
+      ]);
+      expect(reopened).toMatchObject({
+        id, adventureId: adventure.id, turn: 2,
+        usage: { tokensUsed: 170 },
+        observation: { inventory: expect.arrayContaining([expect.objectContaining({ id: 'keycard' })]) },
+      });
+      expect(reopened.observation).not.toHaveProperty('flags');
+      expect(JSON.stringify(reopened)).not.toContain(secret);
+      expect(requests).toHaveLength(3);
+
       // A paused run keeps its slot free: a new run can start.
       expect((await open(started.url)).status).toBe(201);
 
@@ -133,15 +159,22 @@ describe('pausing and resuming a live run', () => {
       const resumeResponse = await fetch(`${started.url}/api/runs/${id}/resume`, { method: 'POST' });
       expect(resumeResponse.status).toBe(201);
       const second = await fetch(`${started.url}/api/runs/${id}/stream`);
-      const resumedRecords = await collectUntil(second, 'run_ended');
-      expect(resumedRecords.some(record => record.type === 'resumed')).toBe(true);
-      const ended = resumedRecords.find(record => record.type === 'run_ended')!;
-      expect(ended.data?.outcome).toBe('success');
+      const resumedReading = collectUntil(second, 'paused');
+      await untilRequests(requests, 5);
+      expect((await fetch(`${started.url}/api/runs/${id}/pause`, { method: 'POST' })).status).toBe(200);
+      expect((await resumedReading).some(record => record.type === 'resumed')).toBe(true);
 
-      // The model was told where the mission stood: its first resumed prompt
-      // carries an observation from before the pause.
+      // The same named model continues with its earlier observations.
       const resumedPrompt = JSON.parse(requests[3]!);
+      expect(resumedPrompt.model).toBe(f.liveAi.metadata.model);
       expect(JSON.stringify(resumedPrompt.messages)).toContain('keycard');
+
+      const later = await fetch(`${started.url}/api/runs/paused`).then(response => response.json());
+      expect(later.paused).toMatchObject({ id, turn: 3, usage: { tokensUsed: 255 } });
+      expect((await fetch(`${started.url}/api/runs/${id}/resume`, { method: 'POST' })).status).toBe(201);
+      const third = await fetch(`${started.url}/api/runs/${id}/stream`);
+      const ended = (await collectUntil(third, 'run_ended')).find(record => record.type === 'run_ended')!;
+      expect(ended.data?.outcome).toBe('success');
 
       // One transcript across the pause: the whole gold path, both halves.
       expect(transcriptOf(f.transcriptRoot, id).filter(record => record.type === 'command')

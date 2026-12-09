@@ -15,7 +15,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Adventure, GameState } from '../kernel/types.js';
+import type { Adventure } from '../kernel/types.js';
 import { buildObservation, messagesFromEvents } from '../kernel/observation.js';
 import { commandHelp } from '../kernel/parser.js';
 import { STAFF_MAX_MOVES } from '../runner/limits.js';
@@ -26,8 +26,7 @@ import { ScriptedPolicy } from '../agents/scripted.js';
 import { RandomPolicy } from '../agents/random.js';
 import type { LiveAiDemo, LiveAiMetadata } from './live-ai.js';
 import { aiConfigured, aiOffers, aiStateFrom, driveRun, pendingModelRun, streamRun,
-  type AiState, type HeldRun } from './ai-runs.js';
-import type { RunResumeState } from '../runner/run.js';
+  type AiState, type HeldRun, type RunContinuation } from './ai-runs.js';
 import type { LiveAiUsage } from './live-ai.js';
 import { SavedRunStore } from './saved-runs.js';
 
@@ -99,18 +98,11 @@ interface StaffRecordEntry {
 }
 
 /** A paused AI run and everything a resume continues from. */
-interface PausedAi {
+interface PausedAi extends RunContinuation {
   id: string;
   adventure: Adventure;
   seed: number;
-  /** The world as the pause left it. */
-  world: GameState;
-  /** The runner's bundle, to hand back to the continuation. */
-  resume: RunResumeState;
-  /** What the lineage has spent: turns, wall clock, and the policy's tokens. */
-  turns: number;
-  elapsedMs: number;
-  tokens: { inputTokens: number; outputTokens: number };
+  demo: LiveAiDemo;
   usage: LiveAiUsage;
 }
 
@@ -223,16 +215,16 @@ const ROUTES: Route[] = [
       if (requested === 'llm') {
         const id = randomUUID();
         const seed = body.seed ?? 1;
-        const demo = body.model === undefined ? undefined : state.ai.demos?.get(body.model);
+        const demo = body.model === undefined
+          ? state.ai.demos?.values().next().value
+          : state.ai.demos?.get(body.model);
+        if (demo === undefined) {
+          json(response, 503, { error: 'AI is not configured on this server.' });
+          return;
+        }
         state.runs.set(id, pendingModelRun({ id, adventure, seed,
           runs: state.runs, ai: state.ai, saved: state.saved, demo,
-          onPaused: paused => {
-            state.pausedAi = {
-              id: paused.id, adventure, seed,
-              world: paused.world, resume: paused.resume, turns: paused.turns,
-              elapsedMs: paused.elapsedMs, tokens: paused.tokens, usage: paused.usage,
-            };
-          },
+          onPaused: paused => { state.pausedAi = { ...paused, adventure, seed, demo }; },
         }));
         json(response, 201, { id, adventureId: adventure.id, policy: 'llm' });
         return;
@@ -342,6 +334,21 @@ const ROUTES: Route[] = [
     },
   },
   {
+    method: 'GET', segments: ['api', 'runs', 'paused'],
+    handle: async (_params, request, response, state) => {
+      if (!localModelRequest(request)) { json(response, 403, { error: 'A local request is required.' }); return; }
+      response.setHeader('cache-control', 'no-store');
+      const paused = state.pausedAi;
+      if (paused === undefined) { json(response, 200, { paused: null }); return; }
+      const { maxTurns, maxTotalTokens, maxWallClockMs } = paused.demo.metadata.budgets;
+      json(response, 200, { paused: {
+        id: paused.id, adventureId: paused.adventure.id, turn: paused.turns, elapsedMs: paused.elapsedMs,
+        usage: paused.usage, budgets: { maxTurns, maxTotalTokens, maxWallClockMs },
+        observation: buildObservation(paused.adventure, paused.world, paused.resume.messages),
+      } });
+    },
+  },
+  {
     method: 'POST', segments: ['api', 'runs', ':id', 'resume'],
     handle: async (params, request, response, state) => {
       if (!localModelRequest(request)) { json(response, 403, { error: 'A local request is required.' }); return; }
@@ -357,9 +364,9 @@ const ROUTES: Route[] = [
       state.pausedAi = undefined;
       state.runs.set(params['id']!, pendingModelRun({
         id: params['id']!, adventure: paused.adventure, seed: paused.seed,
-        runs: state.runs, ai: state.ai, saved: state.saved,
-        continuation: { world: paused.world, resume: paused.resume, turns: paused.turns,
-          elapsedMs: paused.elapsedMs, tokens: paused.tokens },
+        runs: state.runs, ai: state.ai, saved: state.saved, demo: paused.demo,
+        continuation: paused,
+        onPaused: next => { state.pausedAi = { ...paused, ...next }; },
       }));
       json(response, 201, { id: paused.id, adventureId: paused.adventure.id, resumed: true });
     },

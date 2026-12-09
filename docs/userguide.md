@@ -185,8 +185,9 @@ Use **Saved runs** to open a recorded run and inspect its commands, outcome and 
 shows runs held by the server when you open the page.
 
 Use **Pause** in the watcher to hold an AI run at its current world, public memory and usage.
-Choose **Resume** in the same watch panel to continue under the remaining caps. A refreshed
-watch panel currently loses the Resume control for a paused run.
+After a refresh, open **Watch an agent** and select the paused scenario if prompted. The panel
+shows the saved room, usage and caps while the same local server is running. Choose **Resume**
+to continue under the remaining caps. **Discard paused run** releases the held run.
 
 ## Common workflows
 
