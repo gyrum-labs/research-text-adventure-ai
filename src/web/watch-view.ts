@@ -2,7 +2,7 @@ import { renderObservation } from '../kernel/render.js';
 import { describeLimits, describeStop, type RunBudgetView, type RunProgress } from './limits.js';
 import { titleOf } from './scenario.js';
 import type { FetchLike } from '../session/http.js';
-import { watchAgent, attachRun, pauseRun, resumeRun, type RunRecord } from './watch.js';
+import { watchAgent, attachRun, pauseRun, reopenPausedRun, resumeRun, type RunRecord } from './watch.js';
 import { listSavedRuns, openSavedRun, replaySavedRun } from './saved-runs.js';
 
 /** The optional server and adventure selected by the page. */
@@ -95,7 +95,7 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
   };
   let startedAt = 0;
   const startClock = (): void => {
-    startedAt = Date.now();
+    startedAt = Date.now() - (progress.elapsedMs ?? 0);
     if (ticker === undefined) ticker = setInterval(tick, 1_000);
     tick();
   };
@@ -108,23 +108,30 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     return choices.find(choice => choiceToValue(choice) === policy.value);
   };
 
+  const updateStopLabel = (): void => {
+    if (pausedRunId !== undefined) {
+      stopButton.textContent = 'Discard paused run';
+      return;
+    }
+    const kind = active === undefined ? chosen()?.kind : activeIsAgent ? 'agent' : 'free';
+    stopButton.textContent = kind === 'agent' ? 'Stop AI run' : 'Stop watching';
+  };
+
   const updatePolicy = (): void => {
     const choice = chosen();
+    updateStopLabel();
     if (choice === undefined) {
       start.textContent = 'Start';
-      stopButton.textContent = 'Stop';
       element(root, '.watch-note').textContent =
         'The selected agent is not offered by this server, so there is nothing to start.';
       return;
     }
     if (choice.kind === 'agent') {
       start.textContent = 'Start AI run';
-      stopButton.textContent = 'Stop AI run';
       element(root, '.watch-note').textContent = describeAgent(choice.described);
       return;
     }
     start.textContent = 'Start demo';
-    stopButton.textContent = 'Stop watching';
     const free = choice.note;
     const hint = choices.some(candidate => candidate.kind === 'agent')
       ? `${free} Choose an AI agent in Policy for real model play.`
@@ -257,7 +264,8 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     policy.disabled = running;
     stopButton.disabled = !running && pausedRunId === undefined;
     pause.disabled = !running || !activeIsAgent;
-    resume.disabled = pausedRunId === undefined;
+    resume.disabled = running || pausedRunId === undefined;
+    updateStopLabel();
   };
 
   /** Tell the server to let a paused run go: stopping a paused run discards it. */
@@ -387,8 +395,11 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
 
   start.addEventListener('click', () => { void startWatching(); });
   stopButton.addEventListener('click', () => {
-    const choice = chosen();
-    stopWatching(choice !== undefined && choice.kind === 'agent'
+    if (pausedRunId !== undefined) {
+      stopWatching('Discarded the paused run.');
+      return;
+    }
+    stopWatching(activeIsAgent
       ? 'Stopped the AI run.'
       : 'Stopped watching. The bounded demo may finish on the server.');
   });
@@ -412,7 +423,9 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     void (async () => {
       try {
         await resumeRun({ baseUrl: options.baseUrl, id, fetch: fetchLike });
+        if (active?.controller !== controller) return;
         pausedRunId = undefined;
+        updateStopLabel();
         status.textContent = 'Resuming…';
         // The transcript stays: the resumed half appends to what was watched.
         await attachRun({ baseUrl: options.baseUrl, id, signal: controller.signal,
@@ -434,6 +447,24 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
       }
     })();
   });
+
+  const restorePaused = async (scenario: string): Promise<void> => {
+    try {
+      const paused = await reopenPausedRun(options.baseUrl, fetchLike);
+      if (paused === null || scenario !== adventureId || active !== undefined || pausedRunId !== undefined) return;
+      if (paused.adventureId !== scenario) {
+        status.textContent = `A paused run is waiting in ${titleOf(paused.adventureId)}. Choose that scenario to resume.`;
+        return;
+      }
+      activeRunId = paused.id;
+      budget = paused.budgets;
+      progress = { elapsedMs: paused.elapsedMs };
+      applyRecord({ type: 'observation', turn: paused.turn, data: paused.observation });
+      applyRecord({ type: 'usage', data: paused.usage });
+      applyRecord({ type: 'paused', data: { usage: paused.usage } });
+    } catch { /* A static host can still use the free demos without this route. */ }
+  };
+  void restorePaused(adventureId);
 
   return {
     stop(reason?: string): void {
@@ -459,6 +490,7 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
       status.textContent = wasRunning || hadPaused
         ? `The scenario is now ${named}, so the run was stopped.`
         : `The scenario is now ${named}.`;
+      if (!hadPaused) void restorePaused(next);
     },
   };
 }

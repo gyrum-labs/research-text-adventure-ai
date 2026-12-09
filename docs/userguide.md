@@ -97,12 +97,13 @@ unlock vault door with keycard · go vault · cut yellow wire with cutters
 unlock safe with 4821 · take case
 ```
 
-**Step 2. Watch a model try.** The same adventure, the same engine, no extra help:
+**Step 2. Run the scripted policy.** It plays the reference route offline.
 
 ```sh
-npm run agent -- --provider mock                    # offline, free, deterministic
-npm run agent -- --provider anthropic --model claude-sonnet-4.5
+npm run agent -- --policy scripted
 ```
+
+Use the [browser watcher](#play-and-watch-in-the-browser) for a configured model run.
 
 **Step 3. Read the evidence.** Every run writes a transcript and a metrics file under `runs/`.
 The transcript is the record you can check:
@@ -118,7 +119,7 @@ And you can check it yourself. Replaying a transcript re-runs its commands throu
 and compares the hash chain:
 
 ```sh
-npm run replay -- runs/<file>.jsonl
+npm run replay -- runs/scripted-1/mission-impossible.jsonl
 ```
 
 ## Run the archive team
@@ -179,6 +180,15 @@ request and 120 seconds: the page game's limits, stated once in `SPEC.md` 11.2. 
 are saved under `runs/browser/`. See the [AI server setup](../src/server/README.md#real-ai-demo)
 for configuration, request limits and replay. The key stays on the server.
 
+Use **Saved runs** to open a recorded run and inspect its commands, outcome and hash. Choose
+**Replay run** to compare its state chain with the original using zero inference. The list
+shows runs held by the server when you open the page.
+
+Use **Pause** in the watcher to hold an AI run at its current world, public memory and usage.
+After a refresh, open **Watch an agent** and select the paused scenario if prompted. The panel
+shows the saved room, usage and caps while the same local server is running. Choose **Resume**
+to continue under the remaining caps. **Discard paused run** releases the held run.
+
 ## Common workflows
 
 Type `help` for the command forms accepted by the parser. Two-argument commands
@@ -196,10 +206,10 @@ still stop an agent run as a loop; advancing the turn counter alone does not cou
 | Flow | Command | What you get |
 |---|---|---|
 | Play the adventure | `npm run play` | The game at the terminal |
-| Watch a model attempt it | `npm run agent -- --provider anthropic --model claude-sonnet-4.5` | A transcript and metrics under `runs/` |
+| Watch a model attempt it | Select **AI agent** in the browser watcher | A transcript under `runs/browser/` |
 | Run with no network or cost | `npm run agent -- --provider mock` | The same pipeline, deterministic |
 | Check a recorded run | `npm run replay -- runs/<file>.jsonl` | Exit 0 if the engine reproduced the run exactly |
-| Sweep the experiment matrix | `npm run sweep` | `results/summary.json` and `results/summary.md` |
+| Sweep the offline experiment matrix | `npm run exp:05` | `results/summary.json` and `results/summary.md` |
 | Plan the repeatability batch | `npx tsx src/cli/index.ts batch plan` | `runs/batch/plan.json`, with prices checked and dated |
 | See what a batch would do | `npx tsx src/cli/index.ts batch dry-run` | The cells and their reservations. No model is called |
 | Run the repeatability batch | `npx tsx src/cli/index.ts batch start` | Twenty runs, ten per world, every outcome kept |
