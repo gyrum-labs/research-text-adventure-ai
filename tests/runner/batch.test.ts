@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -352,6 +352,82 @@ describe('the report', () => {
 });
 
 describe('the books survive a restart', () => {
+  it('persists the hold with its transcript path before the first request (warp#24963)', async () => {
+    const root = tmpRoot();
+    const plan = buildPlan({ ...planInput(), worlds: [hotfix], runsPerWorld: 1 });
+    persistPlan(plan, root);
+    saveLedger(openLedger(plan), root);
+    const snapshots: BatchLedger[] = [];
+    const contacts = { count: 0 };
+    const provider = answeringProvider(contacts);
+
+    await runBatch(plan, loadLedger(root), {
+      root,
+      adventureFor: () => hotfix,
+      providerFor: () => ({
+        ...provider,
+        async complete(request) {
+          snapshots.push(loadLedger(root));
+          return provider.complete(request);
+        },
+      }),
+    });
+
+    expect(contacts.count).toBe(1);
+    expect(snapshots[0]).toMatchObject({ reservedUsd: plan.worstCasePerRunUsd, spentUsd: 0 });
+    expect(snapshots[0]!.cells[0]).toMatchObject({
+      status: 'attempted',
+      chargeState: 'unsettled',
+      reservationUsd: plan.worstCasePerRunUsd,
+      transcriptPath: join(root, 'runs', hotfix.id, '1.jsonl'),
+    });
+    const settled = loadLedger(root);
+    expect(settled.cells[0]).toMatchObject({ status: 'attempted', chargeState: 'settled' });
+    expect(settled.reservedUsd).toBe(0);
+  });
+
+  it('preserves a prior hold and transcript when recovering old books (warp#24963)', async () => {
+    const root = tmpRoot();
+    const plan = buildPlan({ ...planInput(), worlds: [hotfix], runsPerWorld: 1 });
+    persistPlan(plan, root);
+    const older = openLedger(plan);
+    const cell = older.cells[0]!;
+    reserveCell(older, cell);
+    const transcriptPath = join(root, 'partial.jsonl');
+    const evidence = '{"type":"header","runId":"interrupted-fixture"}\n';
+    writeFileSync(transcriptPath, evidence);
+    cell.transcriptPath = transcriptPath;
+    saveLedger(older, root);
+
+    const contacts = { count: 0 };
+    await runBatch(plan, loadLedger(root), {
+      root, adventureFor: () => hotfix, providerFor: () => answeringProvider(contacts),
+    });
+
+    expect(contacts.count).toBe(0);
+    const restored = loadLedger(root);
+    expect(restored.cells[0]).toMatchObject({
+      status: 'attempted', chargeState: 'unsettled', reservationUsd: plan.worstCasePerRunUsd, transcriptPath,
+    });
+    expect(summarise(restored)).toMatchObject({
+      attempted: 1, outstanding: 0, unsettledHolds: 1, unsettledUsd: plan.worstCasePerRunUsd, spentUsd: 0,
+    });
+    expect(readFileSync(transcriptPath, 'utf8')).toBe(evidence);
+  });
+
+  it('makes no provider request when the hold cannot be written (warp#24963)', async () => {
+    const root = tmpRoot();
+    const plan = buildPlan({ ...planInput(), worlds: [hotfix], runsPerWorld: 1 });
+    persistPlan(plan, root);
+    mkdirSync(join(root, 'ledger.json'));
+    const contacts = { count: 0 };
+
+    await expect(runBatch(plan, openLedger(plan), {
+      root, adventureFor: () => hotfix, providerFor: () => answeringProvider(contacts),
+    })).rejects.toThrow();
+    expect(contacts.count).toBe(0);
+  });
+
   it('loads back with the same cells and the same money', () => {
     const root = tmpRoot();
     const plan = buildPlan(planInput());
