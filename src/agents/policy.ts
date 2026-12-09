@@ -32,6 +32,8 @@ export interface PolicyContext {
 
 export interface AgentPolicy {
   readonly id: string;
+  /** The participant responsible for the last command, when a policy has multiple roles. */
+  readonly actor?: string;
   /** The next command, or null to end the run. */
   next(context: PolicyContext): Promise<string | null>;
 }

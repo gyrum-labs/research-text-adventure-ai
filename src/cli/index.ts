@@ -165,9 +165,9 @@ program
   .command('agent')
   .description('Run a policy against the adventure, headless')
   .option('-s, --scenario <id>', 'which adventure', 'mission-impossible')
-  .option('-p, --policy <name>', 'scripted or random', 'scripted')
+  .option('-p, --policy <name>', 'scripted, random or cooperative (archive exhibit)', 'scripted')
   .option('--seed <n>', 'seed for the random policy', '1')
-  .option('--max-turns <n>', 'turn budget', '30')
+  .option('--max-turns <n>', 'override the policy’s turn budget')
   .option('--seeds <n>', 'how many random-policy seeds to include', '20')
   .option('--matrix <path>', 'the matrix configuration', 'configs/matrix.default.json')
   .option('-o, --out <path>', 'where to write the transcript')
@@ -177,7 +177,7 @@ program
       adventure: adventureById(options.scenario as string),
       policy: options.policy as PolicyName,
       seed: Number(options.seed),
-      maxTurns: Number(options.maxTurns),
+      maxTurns: options.maxTurns === undefined ? undefined : Number(options.maxTurns),
       transcriptPath: options.out as string | undefined,
       quiet: options.quiet as boolean,
     });
