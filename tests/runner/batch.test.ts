@@ -23,6 +23,7 @@ import {
   saveLedger,
   loadLedger,
   reserveCell,
+  BATCH_BUDGETS,
   runBatch,
   summarise,
   worstCaseCost,
@@ -31,6 +32,10 @@ import {
 } from '../../src/runner/batch.js';
 import { adventure as mission } from '../../src/adventures/mission-impossible/adventure.js';
 import { adventure as hotfix } from '../../src/adventures/hotfix-2-4-1/adventure.js';
+import { buildObservation } from '../../src/kernel/observation.js';
+import { buildPrompt } from '../../src/agents/llm/prompt.js';
+import { readTranscript } from '../../src/runner/transcript.js';
+import { replayTranscript } from '../../src/runner/replay.js';
 import type { LlmProvider } from '../../src/agents/llm/provider.js';
 import type { Adventure } from '../../src/kernel/types.js';
 
@@ -154,6 +159,58 @@ describe('the budget gate', () => {
 });
 
 describe('running the batch', () => {
+  it.each([
+    { name: 'initial request', fullRequests: 0, expected: [17] },
+    { name: 'cutoff retry', fullRequests: 1, expected: [3000, 17] },
+  ])('clips a $name and refuses the next retry at the cap (warp#24958)', async ({ fullRequests, expected }) => {
+    const root = tmpRoot();
+    const initial = buildObservation(hotfix, hotfix.initial);
+    const { system, messages } = buildPrompt(hotfix, initial, [], {
+      strategy: 'structured', renderer: 'json', thinking: false,
+    });
+    const inputTokens = Buffer.byteLength(JSON.stringify({ system, messages })) + 1024;
+    const outputTokens = 3000 * fullRequests + 17;
+    const maxTotalTokens = inputTokens * expected.length + outputTokens;
+    const plan = buildPlan({
+      ...planInput(), worlds: [hotfix], runsPerWorld: 1,
+      budgets: { ...BATCH_BUDGETS, maxTotalTokens },
+    });
+    persistPlan(plan, root);
+    const ledger = openLedger(plan);
+    const allowances: number[] = [];
+    const provider: LlmProvider = {
+      id: plan.model.provider,
+      model: plan.model.model,
+      async complete(request) {
+        expect(request.system).toBe(system);
+        expect(request.messages).toEqual(messages);
+        const allowance = request.maxOutputTokens!;
+        allowances.push(allowance);
+        return { text: '', finishReason: 'length', usage: { inputTokens, outputTokens: allowance } };
+      },
+    };
+    await runBatch(plan, ledger, { root, providerFor: () => provider, adventureFor: () => hotfix });
+
+    expect(allowances).toEqual(expected);
+    const record = ledger.cells[0]!;
+    expect(record).toMatchObject({
+      status: 'attempted', outcome: 'budget_exhausted', replayOk: true,
+      tokensUsed: maxTotalTokens, inputTokens: inputTokens * expected.length, outputTokens,
+    });
+    expect(record.reason).toContain('next model request would exceed the token budget');
+    const transcript = record.transcriptPath!;
+    const reply = readTranscript(transcript).find(entry => entry.type === 'reply');
+    expect(reply).toMatchObject({ data: { cutOff: true, attempts: expected.map(output => ({ inputTokens, outputTokens: output })) } });
+    const replay = replayTranscript(transcript, hotfix);
+    expect(replay.ok).toBe(true);
+    expect(replayTranscript(transcript, hotfix)).toEqual(replay);
+
+    const reopened = loadLedger(root);
+    await runBatch(plan, reopened, { root, providerFor: () => provider, adventureFor: () => hotfix });
+    expect(allowances).toEqual(expected);
+    expect(reopened.cells[0]).toEqual(record);
+  });
+
   it('runs every cell once, keeps each outcome, and replays each transcript', async () => {
     const root = tmpRoot();
     const plan = buildPlan(planInput());
