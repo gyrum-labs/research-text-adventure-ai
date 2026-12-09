@@ -139,7 +139,7 @@ export function planFor(options: BatchOptions, prices: PriceEvidence): BatchPlan
 }
 
 /** Load the books, or open fresh ones from the plan on disk. */
-export function booksFor(options: BatchOptions): { plan: BatchPlan; ledger: ReturnType<typeof openLedger> } {
+export function booksFor(options: Pick<BatchOptions, 'root'>): { plan: BatchPlan; ledger: ReturnType<typeof openLedger> } {
   const plan = readPlan(options.root);
   const ledger = ledgerExists(options.root) ? loadLedger(options.root) : openLedger(plan);
   return { plan, ledger };
@@ -181,14 +181,17 @@ export async function describeBatch(options: BatchOptions, prices: PriceEvidence
 }
 
 /** Run the outstanding cells. This is the only command that calls a model. */
-export async function startBatch(options: BatchOptions): Promise<string> {
+export async function startBatch(options: Pick<BatchOptions, 'root'> & { model?: string }): Promise<string> {
   if (!existsSync(join(options.root, 'plan.json'))) {
     throw new Error('there is no plan on disk. Run `batch plan` before `batch start`.');
   }
   const { plan, ledger } = booksFor(options);
+  if (options.model !== undefined && options.model !== plan.model.model) {
+    throw new Error(`the saved plan uses "${plan.model.model}", but --model requests "${options.model}".`);
+  }
   await runBatch(plan, ledger, {
     root: options.root,
-    providerFor: () => createProvider(BATCH_MODEL.provider as 'openai', options.model, {
+    providerFor: () => createProvider(BATCH_MODEL.provider as 'openai', plan.model.model, {
       baseUrl: BATCH_MODEL.baseUrl, apiKeyEnv: BATCH_MODEL.apiKeyEnv,
     }),
     adventureFor: world => adventureById(world),

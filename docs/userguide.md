@@ -226,7 +226,9 @@ again on 2026-11-14 after the hotfix world's disclosure was corrected
 ([`docs/batch-findings-2026-11-14.md`](batch-findings-2026-11-14.md)), and a third time after the
 gate accepted the ticket by its shown name
 ([`docs/batch-findings-third-run.md`](batch-findings-third-run.md)). Only `batch start` calls a
-model; `plan`, `dry-run`, `status` and `report` read and write files.
+model. It uses the model saved in the plan and refuses a conflicting `--model` option.
+The report keeps a reservation visible while any request in that cell has unverified usage.
+The `plan`, `dry-run`, `status` and `report` commands work without inference.
 
 > **Key takeaways**
 >
