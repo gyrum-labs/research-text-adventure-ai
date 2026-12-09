@@ -13,10 +13,13 @@ import { adventure as missionImpossible } from './mission-impossible/adventure.j
 import { GOLD_PATH as missionImpossibleGoldPath } from './mission-impossible/gold-path.js';
 import { adventure as hotfix } from './hotfix-2-4-1/adventure.js';
 import { GOLD_PATH as hotfixGoldPath } from './hotfix-2-4-1/gold-path.js';
+import { adventure as archiveExhibit } from './archive-exhibit/adventure.js';
+import { GOLD_PATH as archiveExhibitGoldPath } from './archive-exhibit/gold-path.js';
 
 export const ADVENTURES: Record<string, Adventure> = {
   [missionImpossible.id]: validateAdventure(missionImpossible),
   [hotfix.id]: validateAdventure(hotfix),
+  [archiveExhibit.id]: validateAdventure(archiveExhibit),
 };
 
 /**
@@ -28,6 +31,7 @@ export const ADVENTURES: Record<string, Adventure> = {
 const GOLD_PATHS: Record<string, string[]> = {
   [missionImpossible.id]: missionImpossibleGoldPath,
   [hotfix.id]: hotfixGoldPath,
+  [archiveExhibit.id]: archiveExhibitGoldPath,
 };
 
 export function goldPathFor(id: string): string[] {

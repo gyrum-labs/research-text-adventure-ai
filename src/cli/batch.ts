@@ -9,7 +9,7 @@ safe commands are safe by construction rather than by caution.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { ADVENTURES, adventureById } from '../adventures/index.js';
+import { adventureById } from '../adventures/index.js';
 import { PROMPT_VERSION } from '../agents/llm/prompt.js';
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../kernel/hash.js';
@@ -119,9 +119,9 @@ export function planFor(options: BatchOptions, prices: PriceEvidence): BatchPlan
   if (!CONTEXT_STRATEGIES.includes(strategy as never)) {
     throw new Error(`unknown context strategy "${options.strategy}". Known strategies: ${CONTEXT_STRATEGIES.join(', ')}`);
   }
-  const worlds = options.world === undefined
-    ? Object.values(ADVENTURES)
-    : [adventureById(options.world)];
+  // Keep the repeatability experiment on its original pair of worlds by default.
+  const worldIds = options.world === undefined ? ['mission-impossible', 'hotfix-2-4-1'] : [options.world];
+  const worlds = worldIds.map(adventureById);
   return buildPlan({
     worlds,
     runsPerWorld: options.runs,
