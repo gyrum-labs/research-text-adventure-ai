@@ -26,7 +26,7 @@ import { join } from "node:path";
 import type { MatrixConfig } from '../runner/matrix.js';
 import { createProvider, type ProviderName } from './provider.js';
 import {
-  writePlan, describeBatch, describeLedger, startBatch, publishReport, booksFor, pricesFor,
+  BATCH_MODEL, writePlan, describeBatch, describeLedger, startBatch, publishReport, booksFor, pricesFor,
   type BatchOptions,
 } from './batch.js';
 import { replayTranscript } from '../runner/replay.js';
@@ -319,7 +319,7 @@ program
   .description('The repeatability experiment: ten runs per world. Only `start` calls a model.')
   .option('--root <dir>', 'where the plan, books and runs live', 'runs/batch')
   .option('--runs <n>', 'runs per world', '10')
-  .option('--model <name>', 'the model to ask for', 'deepseek/deepseek-chat')
+  .option('--model <name>', 'the model to plan or confirm against the saved plan')
   .option('--max-total-usd <usd>', 'the most this experiment may spend', '0.40')
   .option('--max-per-run-usd <usd>', 'the most one run may be reserved for', '0.02')
   .option('--world <id>', 'one world only. The default compares the mission and hotfix worlds')
@@ -328,7 +328,7 @@ program
     const parsed: BatchOptions = {
       root: options.root!,
       runs: Number(options.runs),
-      model: options.model!,
+      model: options.model ?? BATCH_MODEL.model,
       maxTotalUsd: Number(options.maxTotalUsd),
       maxPerRunUsd: Number(options.maxPerRunUsd),
       world: options.world,
@@ -360,7 +360,7 @@ program
           return;
         }
         case 'start': {
-          console.log(await startBatch(parsed));
+          console.log(await startBatch({ root: parsed.root, model: options.model }));
           return;
         }
         case 'report': {

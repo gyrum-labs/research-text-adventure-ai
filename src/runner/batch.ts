@@ -277,25 +277,36 @@ function round(value: number): number {
   return Math.round(value * 1e9) / 1e9;
 }
 
-/** Keep the paid requests for a cell within its token cap, including retries. */
-function boundedBatchProvider(provider: LlmProvider, budgets: RunBudgets): LlmProvider {
+function reportedTokenCount(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+/** Keep requests inside the token cap and track any charge with missing evidence. */
+function boundedBatchProvider(provider: LlmProvider, budgets: RunBudgets): LlmProvider & {
+  hasUnsettledCharge(): boolean;
+} {
   let tokensUsed = 0;
+  let unsettled = false;
   return {
     id: provider.id,
     model: provider.model,
+    hasUnsettledCharge: () => unsettled,
     async complete(request) {
       const { inputAllowance, maxOutputTokens } = budgetModelRequest(request, { budgets, tokensUsed });
       // A failed or unreported reply might still use what was reserved for it.
       let chargedForRequest = inputAllowance + maxOutputTokens;
+      let metered = false;
       try {
         const reply = await provider.complete({ ...request, maxOutputTokens });
-        if (reply.transientError === undefined) {
-          chargedForRequest = (reply.usage?.inputTokens ?? inputAllowance)
-            + (reply.usage?.outputTokens ?? maxOutputTokens);
-        }
-        return reply;
+        if (reply.transientError !== undefined) return reply;
+        const inputTokens = reportedTokenCount(reply.usage?.inputTokens);
+        const outputTokens = reportedTokenCount(reply.usage?.outputTokens);
+        chargedForRequest = (inputTokens ?? inputAllowance) + (outputTokens ?? maxOutputTokens);
+        metered = inputTokens !== undefined && outputTokens !== undefined;
+        return metered ? reply : { ...reply, usage: { inputTokens, outputTokens } };
       } finally {
         tokensUsed += chargedForRequest;
+        unsettled ||= !metered;
       }
     },
   };
@@ -398,10 +409,12 @@ export async function runBatch(
       record.inputTokens = metrics.inputTokens;
       record.outputTokens = metrics.outputTokens;
       record.replayOk = replayTranscript(transcriptPath, adventure).ok;
-      const costUsd =
-        (metrics.inputTokens * plan.prices.inputPerMillion +
-          metrics.outputTokens * plan.prices.outputPerMillion) / 1_000_000;
-      settleCell(ledger, record, costUsd);
+      if (!provider.hasUnsettledCharge()) {
+        const costUsd =
+          (metrics.inputTokens * plan.prices.inputPerMillion +
+            metrics.outputTokens * plan.prices.outputPerMillion) / 1_000_000;
+        settleCell(ledger, record, costUsd);
+      }
     } catch (error) {
       record.chargeState = 'unsettled';
       record.reason = `the run finished but its evidence could not be recorded: ${error instanceof Error ? error.message : String(error)}`;
