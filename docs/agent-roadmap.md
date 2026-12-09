@@ -22,10 +22,11 @@ Operator commands and browser workflows are in the [user guide](userguide.md).
 | 9. Cooperating agents | Open. Acceptance requires distinct player roles, an observable handoff, attributed actions, a shared budget and a replayable record. |
 | 10. QuestJS family comparison | The independently owned QuestKit port and differential tests cover the scenario and gold path. The retained final grid contains 20 solves in 150 runs across three models, five conditions and ten seeds. [Merged comparison](https://github.com/gyrum-labs/research-text-adventure-ai/pull/27), [retained grid](../results/exp-08/summary.json). |
 
-The QuestKit write-up identifies differences in available verbs, scope and state handling. It reports
-431 lines and 11,323 bytes for the port, which match the world file at the merge revision. The same
-revision's native world definition contains 552 lines and 18,350 bytes. The 569 lines and 18,578
-bytes reported for the native side still need a source revision and counting method.
+The QuestKit write-up identifies differences in available verbs, scope and state handling. Its
+authoring sizes reproduce at the original comparison revision. The native `adventure.ts` and
+`gold-path.ts` total 569 lines and 18,578 bytes. QuestKit's `world.ts` includes the reference route
+and totals 431 lines and 11,323 bytes.
+[Original comparison revision](https://github.com/gyrum-labs/research-text-adventure-ai/commit/960767b3b68d6f38ce623ff615de2f1c5d0b910b).
 [Experiment 08 write-up](../experiments/exp-08-the-engine-comparison/README.md).
 
 ## Paid work
