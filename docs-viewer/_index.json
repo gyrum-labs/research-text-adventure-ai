@@ -101,6 +101,11 @@
         },
         {
           "type": "file",
+          "name": "agent-roadmap.md",
+          "path": "docs/agent-roadmap.md"
+        },
+        {
+          "type": "file",
           "name": "ARCHITECTURE.md",
           "path": "docs/ARCHITECTURE.md"
         },
