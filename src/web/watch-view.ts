@@ -2,7 +2,7 @@ import { renderObservation } from '../kernel/render.js';
 import { describeLimits, describeStop, type RunBudgetView, type RunProgress } from './limits.js';
 import { titleOf } from './scenario.js';
 import type { FetchLike } from '../session/http.js';
-import { watchAgent, attachRun, pauseRun, resumeRun, type RunRecord } from './watch.js';
+import { watchAgent, attachRun, pauseRun, reopenPausedRun, resumeRun, type RunRecord } from './watch.js';
 import { listSavedRuns, openSavedRun, replaySavedRun } from './saved-runs.js';
 
 /** The optional server and adventure selected by the page. */
@@ -95,7 +95,7 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
   };
   let startedAt = 0;
   const startClock = (): void => {
-    startedAt = Date.now();
+    startedAt = Date.now() - (progress.elapsedMs ?? 0);
     if (ticker === undefined) ticker = setInterval(tick, 1_000);
     tick();
   };
@@ -435,6 +435,24 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
     })();
   });
 
+  const restorePaused = async (scenario: string): Promise<void> => {
+    try {
+      const paused = await reopenPausedRun(options.baseUrl, fetchLike);
+      if (paused === null || scenario !== adventureId || active !== undefined || pausedRunId !== undefined) return;
+      if (paused.adventureId !== scenario) {
+        status.textContent = `A paused run is waiting in ${titleOf(paused.adventureId)}. Choose that scenario to resume.`;
+        return;
+      }
+      activeRunId = paused.id;
+      budget = paused.budgets;
+      progress = { elapsedMs: paused.elapsedMs };
+      applyRecord({ type: 'observation', turn: paused.turn, data: paused.observation });
+      applyRecord({ type: 'usage', data: paused.usage });
+      applyRecord({ type: 'paused', data: { usage: paused.usage } });
+    } catch { /* A static host can still use the free demos without this route. */ }
+  };
+  void restorePaused(adventureId);
+
   return {
     stop(reason?: string): void {
       const stopped = cancelRun();
@@ -459,6 +477,7 @@ export function mountWatchView(root: HTMLElement, options: WatchViewOptions): Wa
       status.textContent = wasRunning || hadPaused
         ? `The scenario is now ${named}, so the run was stopped.`
         : `The scenario is now ${named}.`;
+      if (!hadPaused) void restorePaused(next);
     },
   };
 }

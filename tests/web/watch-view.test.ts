@@ -204,40 +204,67 @@ beforeAll(async () => {
   realObservation = buildObservation(adventure, snapshot.state);
 });
 describe('the watched-run panel — pause and resume', () => {
-  it('reopens a paused run in a fresh panel and resumes it only on request (warp#24957)', async () => {
-    const root = watchPanel();
-    const stream = lateStream();
-    const fetch = vi.fn((url: string) => {
-      if (url.endsWith('/api/runs/paused')) {
-        return Promise.resolve(Response.json({ paused: {
-          id: 'run/held', adventureId: 'mission-impossible', turn: 2, elapsedMs: 3600,
-          budgets: { maxTurns: 25, maxTotalTokens: 40000, maxWallClockMs: 120000 },
-          usage: { inputTokens: 160, outputTokens: 10, tokensUsed: 170, estimatedCostUsd: 0.0001 },
-          observation: realObservation,
-        } }));
+  const pausedSnapshot = (adventureId = 'mission-impossible') => ({ paused: {
+    id: 'run/held', adventureId, turn: 2, elapsedMs: 3600,
+    budgets: { maxTurns: 25, maxTotalTokens: 40000, maxWallClockMs: 120000 },
+    usage: { inputTokens: 160, outputTokens: 10, tokensUsed: 170, estimatedCostUsd: 0.0001 },
+    observation: realObservation,
+  } });
+
+  it.each(['mission-impossible', 'hotfix-2-4-1'])(
+    'reopens a paused %s run in a fresh panel and resumes only on request (warp#24957)', async (adventureId) => {
+      const root = watchPanel();
+      const stream = lateStream();
+      const fetch = vi.fn((url: string) => {
+        if (url.endsWith('/api/runs/paused')) return Promise.resolve(Response.json(pausedSnapshot(adventureId)));
+        if (url.endsWith('/resume')) return Promise.resolve(Response.json({ id: 'run/held', resumed: true }));
+        if (url.endsWith('/stream')) return Promise.resolve(stream.response);
+        if (url.endsWith('/saved')) return Promise.resolve(Response.json({ runs: [] }));
+        return Promise.resolve(Response.json({ ai: null }));
+      });
+      const view = mountWatchView(panel(root), { baseUrl: 'http://demo.test', adventureId: 'mission-impossible', fetch });
+
+      await settle();
+      if (adventureId !== 'mission-impossible') {
+        expect(part(root, 'watch-status').textContent).toContain('Choose that scenario to resume.');
+        view.setScenario(adventureId);
+        await settle();
       }
-      if (url.endsWith('/resume')) return Promise.resolve(Response.json({ id: 'run/held', resumed: true }));
-      if (url.endsWith('/stream')) return Promise.resolve(stream.response);
+      expect(part(root, 'watch-resume').disabled).toBe(false);
+      expect(part(root, 'watch-output').textContent).toContain('Briefing Room');
+      expect(part(root, 'watch-status').textContent).toContain('170 tokens');
+      expect(part(root, 'watch-limits').textContent).toContain('turn 2 of 25');
+      expect(part(root, 'watch-limits').textContent).toContain('4s of 120s');
+      expect(fetch.mock.calls.some(([url]) => url.endsWith('/resume') || url.endsWith('/stream'))).toBe(false);
+
+      part(root, 'watch-resume').fire('click');
+      await settle();
+      expect(fetch.mock.calls.some(([url]) => url.endsWith('/run%2Fheld/resume'))).toBe(true);
+      stream.push({ type: 'resumed', data: {} });
+      stream.end();
+      await settle();
+    },
+  );
+
+  it.each([
+    { status: 404, reason: 'No paused run with this id.' },
+    { status: 409, reason: 'An AI run is already active.' },
+  ])('shows why a reopened run cannot resume ($status)', async ({ status, reason }) => {
+    const root = watchPanel();
+    const fetch = vi.fn((url: string) => {
+      if (url.endsWith('/api/runs/paused')) return Promise.resolve(Response.json(pausedSnapshot()));
+      if (url.endsWith('/resume')) return Promise.resolve(Response.json({ error: reason }, { status }));
       if (url.endsWith('/saved')) return Promise.resolve(Response.json({ runs: [] }));
       return Promise.resolve(Response.json({ ai: null }));
     });
     mountWatchView(panel(root), { baseUrl: 'http://demo.test', adventureId: 'mission-impossible', fetch });
-
     await settle();
-    expect(part(root, 'watch-resume').disabled).toBe(false);
-    expect(part(root, 'watch-output').textContent).toContain('Briefing Room');
-    expect(part(root, 'watch-status').textContent).toContain('170 tokens');
-    expect(part(root, 'watch-limits').textContent).toContain('turn 2 of 25');
-    expect(part(root, 'watch-limits').textContent).toContain('4s of 120s');
-    expect(fetch.mock.calls.some(([url]) => url.endsWith('/resume') || url.endsWith('/stream'))).toBe(false);
-
     part(root, 'watch-resume').fire('click');
     await settle();
-    expect(fetch.mock.calls.some(([url]) => url.endsWith('/run%2Fheld/resume'))).toBe(true);
-    stream.push({ type: 'resumed', data: {} });
-    stream.end();
-    await settle();
+    expect(part(root, 'watch-status').textContent).toContain(reason);
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('/stream'))).toBe(false);
   });
+
 
   it('pauses a running agent run and says what is held', async () => {
     const root = watchPanel();
