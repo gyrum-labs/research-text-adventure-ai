@@ -1,4 +1,4 @@
-<!-- page-version: 1.0.0 status: draft last-reviewed: 2026-11-08 -->
+<!-- page-version: 1.0.1 status: draft last-reviewed: 2026-12-09 -->
 
 # research-text-adventure-ai
 
@@ -100,9 +100,12 @@ and it transfers. The same categories apply to an agent working inside an organi
 is now proved rather than promised: the second world below was played by the same classifier with
 no change to it.
 
-The findings are in [`RESULTS.md`](./RESULTS.md), and they come with the caveat that matters most.
-There are no provider credentials in the environment this was built in, so every number there
-comes from a surrogate rather than from a live model. The live matrix is written and waiting.
+The findings in [`RESULTS.md`](./RESULTS.md) include two live-model sweeps of the mission and live
+runs in the organisation world. The surrogate results come from a single sweep before provider
+keys were available. Experiment 08 reports a separate live comparison with QuestKit.
+
+To run the full live matrix, set `OPENROUTER_API_KEY` and `ZAI_API_KEY` in your environment.
+See [Reproducing this](./RESULTS.md#reproducing-this) for the commands and configurations.
 
 ---
 
