@@ -122,7 +122,7 @@ describe('the interface tells the truth', () => {
 
 describe('nothing else changed when carried things became readable', () => {
   it('every answer is as it was, except where a carried thing was called out of sight, and the ticket', () => {
-    const now = probeInterface();
+    const now = probeInterface().filter(one => Object.hasOwn(baseline.worlds, one.world));
     expect(now.map(one => one.key)).toEqual(Object.keys(baseline.answers));
 
     const unexpected: string[] = [];
@@ -163,7 +163,7 @@ describe('nothing else changed when carried things became readable', () => {
     expect(adventureById('hotfix-2-4-1').version).toBe('1.0.7');
     expect(baseline.worlds['mission-impossible']).toBe('1.0.3');
     expect(adventureById('mission-impossible').version).toBe('1.0.4');
-    for (const world of Object.keys(ADVENTURES)) {
+    for (const world of Object.keys(baseline.worlds)) {
       if (world === 'hotfix-2-4-1' || world === 'mission-impossible') continue;
       expect(adventureById(world).version, world).toBe(baseline.worlds[world]);
     }

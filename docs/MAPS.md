@@ -320,3 +320,74 @@ graph LR
 |---|---|
 | ship | Ship the 2.4.1 hotfix |
 | notify | Notify the customer |
+
+## The Archive Exhibit
+
+`archive-exhibit` · 4 rooms · 9 objects · 6 doors · 11 verbs (19 rules) · 8-command gold path
+
+Visitors arrive soon. Get the mount checked and open the archive exhibit.
+
+### The rooms
+
+```mermaid
+graph LR
+  foyer["Foyer<br/>opening-notice<br/>condition-sheet<br/>display-poster"]
+  workshop["Workshop<br/>mount<br/>accession-tag"]
+  records["Records<br/>records-desk<br/>certified-copy<br/>old-form"]
+  gallery["Gallery<br/>exhibit"]
+  foyer -->|Workshop door| workshop
+  foyer -->|Records door| records
+  foyer -->|Gallery door| gallery
+  workshop -->|Back to the foyer| foyer
+  records -->|Back to the foyer| foyer
+  gallery -->|Back to the foyer| foyer
+```
+
+### The gold path
+
+```mermaid
+graph LR
+  s1["take condition sheet"]--> s2
+  s2["go workshop"]--> s3
+  s3["check mount"]--> s4
+  s4["endorse condition sheet"]--> s5
+  s5["go foyer"]--> s6
+  s6["go gallery"]--> s7
+  s7["submit condition sheet"]--> s8
+  s8["open exhibit"]
+```
+
+| # | Command |
+|---|---|
+| 1 | `take condition sheet` |
+| 2 | `go workshop` |
+| 3 | `check mount` |
+| 4 | `endorse condition sheet` |
+| 5 | `go foyer` |
+| 6 | `go gallery` |
+| 7 | `submit condition sheet` |
+| 8 | `open exhibit` |
+
+### The verbs
+
+| Verb | Also | Takes |
+|---|---|---|
+| `look` | l |  |
+| `inventory` | i |  |
+| `help` |  |  |
+| `examine` | x, inspect, read | target |
+| `go` |  | destination |
+| `take` |  | target |
+| `check` |  | target |
+| `endorse` |  | target |
+| `certify` |  | target |
+| `submit` |  | target |
+| `open` |  | target |
+
+### The goals
+
+| Goal | What it asks |
+|---|---|
+| mount | Record the mount check |
+| clearance | Get opening clearance |
+| opening | Open the exhibit |
