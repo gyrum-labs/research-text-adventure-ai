@@ -12,7 +12,8 @@
  * somebody hoped would happen.
  */
 
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { Adventure } from '../kernel/types.js';
 import type { LlmProvider } from '../agents/llm/provider.js';
@@ -223,10 +224,17 @@ export function loadLedger(root: string): BatchLedger {
   return { ...ledger, plan: readPlan(root) };
 }
 
-/** Write the books. Called after every cell, so an interruption loses nothing. */
+/** Replace the ledger atomically so an interrupted write leaves the prior snapshot. */
 export function saveLedger(ledger: BatchLedger, root: string): void {
   mkdirSync(root, { recursive: true });
-  writeFileSync(join(root, 'ledger.json'), `${JSON.stringify(ledger, null, 2)}\n`);
+  const target = join(root, 'ledger.json');
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temporary, `${JSON.stringify(ledger, null, 2)}\n`, { flag: 'wx' });
+    renameSync(temporary, target);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
 }
 
 /**
@@ -319,15 +327,29 @@ export async function runBatch(
   // A cell left holding an unresolved charge by an interrupted attempt is not
   // safe to run again: the provider may have billed for it. It counts as
   // attempted with an unknown outcome, and the hold stays on the books.
+  let recovered = false;
   for (const record of ledger.cells) {
     if (record.status === 'outstanding' && record.chargeState === 'unsettled') {
       record.status = 'attempted';
+      recovered = true;
     }
   }
+  if (recovered) saveLedger(ledger, options.root);
 
   for (const record of ledger.cells) {
     if (record.status !== 'outstanding') continue;
-    if (!reserveCell(ledger, record).reserved) continue;
+    if (!reserveCell(ledger, record).reserved) {
+      saveLedger(ledger, options.root);
+      continue;
+    }
+
+    const runId = `${record.world}/${record.seed}`;
+    const transcriptPath = join(runsDir, record.world, `${record.seed}.jsonl`);
+    record.status = 'attempted';
+    record.transcriptPath = transcriptPath;
+    // Persist the hold before a request can be billed. A restart can then
+    // retain both the hold and whatever transcript the first attempt wrote.
+    saveLedger(ledger, options.root);
 
     const adventure = options.adventureFor(record.world);
     const provider = boundedBatchProvider(options.providerFor(record), plan.budgets);
@@ -336,8 +358,6 @@ export async function runBatch(
       thinking: false, temperature: plan.temperature,
       maxOutputTokens: plan.budgets.maxOutputTokensPerTurn,
     });
-    const runId = `${record.world}/${record.seed}`;
-    const transcriptPath = join(runsDir, record.world, `${record.seed}.jsonl`);
     const transcript = new Transcript(transcriptPath, {
       type: 'header', runId, adventure: adventure.id, adventureVersion: adventure.version,
       adventureHash: plan.promptHash, policy: policy.id, provider: provider.id, model: provider.model,
@@ -347,7 +367,6 @@ export async function runBatch(
       engineVersion: '0.1.0',
     });
 
-    record.transcriptPath = transcriptPath;
     let outcome: string | undefined;
     let reason: string | undefined;
     let turns: number | undefined;
@@ -357,7 +376,7 @@ export async function runBatch(
       reason = result.reason;
       turns = result.turns;
     } catch (error) {
-      reason = error instanceof Error ? error.message : String(error);
+      record.reason = error instanceof Error ? error.message : String(error);
       // The hold stays: an interrupted request may still be billed.
       saveLedger(ledger, options.root);
       continue;
@@ -365,7 +384,6 @@ export async function runBatch(
       transcript.close();
     }
 
-    record.status = 'attempted';
     record.outcome = outcome;
     record.reason = reason;
     record.turns = turns;
