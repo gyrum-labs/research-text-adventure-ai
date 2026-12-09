@@ -1,9 +1,9 @@
-<!-- page-version: 1.0.0 status: draft last-reviewed: 2026-11-08 -->
+<!-- page-version: 1.0.1 status: draft last-reviewed: 2026-12-09 -->
 
 ---
 title: research-text-adventure-ai. User guide
 status: living document
-last-updated: 2026-11-07
+last-updated: 2026-12-09
 ---
 
 > **This is a living document.** Screenshots, keyboard flows, and behaviour descriptions should match the current build. Refresh the images and the surrounding prose whenever the user-facing surface of research-text-adventure-ai changes.
@@ -133,6 +133,9 @@ npm run serve
 Open `http://127.0.0.1:8787/`. **Play** starts the game in browser memory. Type commands,
 use the arrow keys for history, and type `reset` to start over. The status bar shows the
 turn, goals and state hash.
+
+Choose **The Archive Exhibit** in the scenario menu to try a world with two routes to opening
+an exhibit. The equivalent CLI command is `npm run dev -- play --scenario archive-exhibit`.
 
 Choose **Watch an agent**, select **Scripted reference run** or **Random agent**, then choose
 **Start demo**. Observations and action messages appear as the server streams them. The final
