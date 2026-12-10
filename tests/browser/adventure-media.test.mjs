@@ -156,3 +156,14 @@ test('a scenario without an installed media pack keeps the title illustration', 
   await scene(page, 'title');
   assert.equal(await page.evaluate(() => globalThis.mediaAttempts.length), 0);
 });
+
+test('the selected adventure fits a viewport with scrollbars and names the tab', async t => {
+  const page = await open(t, 'martian-storm');
+  await page.setViewportSize({ width: 945, height: 917 });
+  await page.addStyleTag({ content: 'html { overflow-y: scroll; scrollbar-gutter: stable; }' });
+  const details = await page.evaluate(() => {
+    const root = globalThis.document.documentElement;
+    return { title: globalThis.document.title, overflows: root.scrollWidth > root.clientWidth };
+  });
+  assert.deepEqual(details, { title: 'Operation Kestrel', overflows: false });
+});
