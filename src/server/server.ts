@@ -589,6 +589,8 @@ function serveStatic(root: string, pathname: string, response: ServerResponse): 
     '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
     '.svg': 'image/svg+xml',
+    '.jpg': 'image/jpeg',
+    '.mp3': 'audio/mpeg',
     '.json': 'application/json',
   };
   response.writeHead(200, {

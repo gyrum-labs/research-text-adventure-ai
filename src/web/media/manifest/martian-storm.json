@@ -1,0 +1,80 @@
+{
+  "pictures": {
+    "title": "art/title.jpg",
+    "rooms": {
+      "Habitat": "art/martian-storm/room-habitat.jpg",
+      "Garage": "art/martian-storm/room-garage.jpg",
+      "Radio Room": "art/martian-storm/room-radio.jpg"
+    },
+    "moments": [
+      {"name": "read-wall-screen", "panel": "v1-01-read-wall-screen.jpg", "said": "You read the wall screen.", "picture": "art/martian-storm/moment-read-wall-screen.jpg"},
+      {"name": "open-tool-chest", "panel": "v1-04-open-tool-chest.jpg", "room": "Garage", "see": {"tool chest": "open"}, "picture": "art/martian-storm/moment-open-tool-chest.jpg"},
+      {"name": "take-key", "panel": "v1-05-take-key.jpg", "carry": "key", "picture": "art/martian-storm/moment-take-key.jpg"},
+      {"name": "unlock-fuel-drum", "panel": "v1-06-unlock-fuel-drum.jpg", "room": "Garage", "see": {"fuel drum": "open"}, "picture": "art/martian-storm/moment-unlock-fuel-drum.jpg"},
+      {"name": "take-fuel-can", "panel": "v1-07-take-fuel-can.jpg", "carry": "fuel can", "picture": "art/martian-storm/moment-take-fuel-can.jpg"},
+      {"name": "the-generator-starts", "panel": "v1-10-fill-generator.jpg", "room": "Garage", "said": "The generator coughs twice, catches, and settles into a steady roar. The lights come up all over the station.", "picture": "art/martian-storm/moment-the-generator-starts.jpg"},
+      {"name": "read-safety-card", "panel": "v1-13-read-safety-card.jpg", "said": "You read the safety card.", "picture": "art/martian-storm/moment-read-safety-card.jpg"},
+      {"name": "take-spare-pack", "panel": "v1-17-take-spare-pack.jpg", "carry": "spare pack", "picture": "art/martian-storm/moment-take-spare-pack.jpg"}
+    ],
+    "end": {
+      "success": {"picture": "art/martian-storm/end-success.jpg", "said": "The lights are on and Earth has answered. Kestrel Station will hold."},
+      "failure": {"picture": "art/martian-storm/end-failure.jpg", "said": "The transmitter is ruined. The storm goes on, and nobody is coming."}
+    }
+  },
+  "sounds": {
+    "brief": "art/martian-storm/sound/mission-brief.mp3",
+    "reads": [
+      {"said": "You read the wall screen.", "clip": "art/martian-storm/sound/read-screen.mp3"},
+      {"said": "You read the safety card.", "clip": "art/martian-storm/sound/read-paper.mp3"}
+    ],
+    "sounds": {
+      "art/martian-storm/room-habitat.jpg": ["art/martian-storm/sound/room-habitat.mp3"],
+      "art/martian-storm/room-garage.jpg": ["art/martian-storm/sound/room-garage.mp3"],
+      "art/martian-storm/room-radio.jpg": ["art/martian-storm/sound/room-radio.mp3"],
+      "art/martian-storm/moment-read-wall-screen.jpg": ["art/martian-storm/sound/moment-read-wall-screen.mp3"],
+      "art/martian-storm/moment-open-tool-chest.jpg": ["art/martian-storm/sound/moment-open-tool-chest.mp3"],
+      "art/martian-storm/moment-take-key.jpg": ["art/martian-storm/sound/moment-take-key.mp3"],
+      "art/martian-storm/moment-unlock-fuel-drum.jpg": ["art/martian-storm/sound/moment-unlock-fuel-drum.mp3"],
+      "art/martian-storm/moment-take-fuel-can.jpg": ["art/martian-storm/sound/moment-take-fuel-can.mp3"],
+      "art/martian-storm/moment-the-generator-starts.jpg": ["art/martian-storm/sound/moment-the-generator-starts.mp3"],
+      "art/martian-storm/moment-read-safety-card.jpg": ["art/martian-storm/sound/moment-read-safety-card.mp3"],
+      "art/martian-storm/moment-take-spare-pack.jpg": ["art/martian-storm/sound/moment-take-spare-pack.mp3"],
+      "art/martian-storm/end-success.jpg": ["art/martian-storm/sound/end-success-effect.mp3", "art/martian-storm/sound/end-success-voice.mp3"],
+      "art/martian-storm/end-failure.jpg": ["art/martian-storm/sound/end-failure-effect.mp3", "art/martian-storm/sound/end-failure-voice.mp3"]
+    }
+  },
+  "sha256": {
+    "art/martian-storm/end-failure.jpg": "e2519de5e6ce4f2f8df18e520e22b3afc9af0b4551f654e0e5601b58f608b33d",
+    "art/martian-storm/end-success.jpg": "cbdd74905839f08a74ed4f9fd6a36e044f95dd155f19bca309b97f1f197cf2c4",
+    "art/martian-storm/moment-open-tool-chest.jpg": "94cc513615ec67d2f872d23fbbedcd57d9e1bd459f3bb7076209341b94d5159c",
+    "art/martian-storm/moment-read-safety-card.jpg": "0e1afdc718192fb5d4c79bc83e10c4427487c650322e2361be1a5f0007cb520d",
+    "art/martian-storm/moment-read-wall-screen.jpg": "0028165d33bda080d863d4f3267f0bf175c8c5a0cba93163e51e2b56b6a858a3",
+    "art/martian-storm/moment-take-fuel-can.jpg": "657651464e0652a5d0475c59a0a9b9bbfca1459a11b227829bbebace0fbcf848",
+    "art/martian-storm/moment-take-key.jpg": "1dd60278f33ede5f9e7064058a3771bd43693ee91e88e20ccb3289c539b5af86",
+    "art/martian-storm/moment-take-spare-pack.jpg": "80b81afcdb54b626e8f41874c955cc939313de90b6ab946dc0cd376cbafb3b00",
+    "art/martian-storm/moment-the-generator-starts.jpg": "a7357639315c0f12143601ed84bf337bfc9b8648788ea06c8dcbe84e22007584",
+    "art/martian-storm/moment-unlock-fuel-drum.jpg": "a086bccec5286b79cd6c504e2ccc3c2c4e37687fa59b2aa35d4924e61a387af5",
+    "art/martian-storm/room-garage.jpg": "44275998083ee1197df524556c65fe1f7b9b84238d8cb39e1b938f4f262f8016",
+    "art/martian-storm/room-habitat.jpg": "051b8333bce312f9e64fd8084bc639f59fb33484741999e445cc0e4d18c4174c",
+    "art/martian-storm/room-radio.jpg": "7f910d5dcb0495b62cc1e6eb2f5745ddb1b404740767696f7c2900b75443d963",
+    "art/martian-storm/sound/end-failure-effect.mp3": "d02d249c0a07484667ea54bfae44b1e94922029ea1a5c45deeeeaaf9d14a34fb",
+    "art/martian-storm/sound/end-failure-voice.mp3": "3a281f700987e11461a3ce77f2226daa5b9cee15ca41e2722810658b22af2694",
+    "art/martian-storm/sound/end-success-effect.mp3": "9fe175bd320da82e4b24c76f1599ca6d0cbb1c7e3c3c8dcc0e4cfcbe9768e912",
+    "art/martian-storm/sound/end-success-voice.mp3": "5ebec4e9ab5e554a742b5a56b8ba9335f02965ca65f0a3c61018f0525f7929d2",
+    "art/martian-storm/sound/mission-brief.mp3": "3bca63147a9ffb57eb449c67c94562b50cc59ed014f3e686fe1867e6f46c0d1c",
+    "art/martian-storm/sound/moment-open-tool-chest.mp3": "10969e2402146a1e818e06eb0f8f921bcf035c5dbcc966b3b924bd07e4759c70",
+    "art/martian-storm/sound/moment-read-safety-card.mp3": "85e69754a84654c3fd91f5422cc6dad5f5656fe0dae63b775c3c68e8c34b8377",
+    "art/martian-storm/sound/moment-read-wall-screen.mp3": "b8ca22d9cbc621a21d621063008d70bca816cd3f5f473fbe41c6f8f5bae62488",
+    "art/martian-storm/sound/moment-take-fuel-can.mp3": "c8eb7c9a3d81da10a26d6b1af293e34583a9da9653be69ae32b91ce66b411a87",
+    "art/martian-storm/sound/moment-take-key.mp3": "b4ab2ec46c696c4e85d5b6b29b2d433e0f4b05ba67a687ba552bacf18a2aae0c",
+    "art/martian-storm/sound/moment-take-spare-pack.mp3": "67fa01da267325feab5c4cdd3414027c9e166a09a8565441d0a176f64d8dd226",
+    "art/martian-storm/sound/moment-the-generator-starts.mp3": "2ed0d698a1fa91cdb7c7aa4eb841f8b5f73a9d9381a5376c4712a41662428f9a",
+    "art/martian-storm/sound/moment-unlock-fuel-drum.mp3": "b477033ae12efe9a198cf58369da06fa04ec082fc4b9a1efef6907041818ae5c",
+    "art/martian-storm/sound/read-paper.mp3": "0b08ef6e99bb579d0660b24d7669c1905f9eaeeaba7eecaac011368ee2a2e7fa",
+    "art/martian-storm/sound/read-screen.mp3": "4aeb939266c97f1f6461ac7202a20098e977a028805828694e87e3a3b8a5980c",
+    "art/martian-storm/sound/room-garage.mp3": "003e0c3bee5eab7b465855667bb406960afedd3d93579e9e32e93eca0786acc0",
+    "art/martian-storm/sound/room-habitat.mp3": "83c3ba19c56849832d363e27f28e7b413ed9adfb284473df8cf75858d612667f",
+    "art/martian-storm/sound/room-radio.mp3": "fc779ff2b0da3a88ec1a2a4f4e17c2ce24b5161925eb68a65850a89e6f62d328",
+    "art/title.jpg": "9fb40e04778776c3c80af3db2d54481e6cd6adc80e1878b1aee14181f186881e"
+  }
+}

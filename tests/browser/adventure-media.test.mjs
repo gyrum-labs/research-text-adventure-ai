@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { after, before, test } from 'node:test';
+import { chromium } from 'playwright-core';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright-core');
 const { startSessionServer } = await import(pathToFileURL(resolve('src/server/server.ts')));
 
 let browser;
@@ -24,7 +22,12 @@ after(async () => {
 
 async function open(t, scenario) {
   const page = await browser.newPage();
-  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  t.after(async () => {
+    await page.close();
+    assert.deepEqual(errors, []);
+  });
   await page.addInitScript(() => {
     globalThis.mediaAttempts = [];
     const play = globalThis.HTMLMediaElement.prototype.play;

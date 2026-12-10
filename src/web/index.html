@@ -41,6 +41,30 @@
     button:disabled, select:disabled { opacity: 0.5; cursor: default; }
     button:focus-visible, select:focus-visible { outline: 2px solid #8ea2b8; }
     [hidden] { display: none !important; }
+    .adventure-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: start;
+    }
+    #adventure-picture {
+      margin: 1rem 0 0 1rem;
+      overflow: hidden;
+      border: 1px solid #2a333d;
+      border-radius: 6px;
+      background: #171d24;
+    }
+    #adventure-picture img {
+      display: block;
+      width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+    }
+    @media (max-width: 720px) {
+      .adventure-layout { grid-template-columns: minmax(0, 1fr); }
+      #adventure-picture { margin: 0 1rem; }
+      #adventure-picture img { max-height: 32vh; }
+      .adventure-layout #terminal { height: 70vh; }
+    }
     #terminal, #watch {
       display: grid;
       grid-template-rows: 1fr auto auto auto;
@@ -99,10 +123,15 @@
       <label>Scenario <select class="scenario-select"></select></label>
       <button id="play-mode" type="button" aria-pressed="true">Play</button>
       <button id="watch-mode" type="button" aria-pressed="false">Watch an agent</button>
+      <button id="mission-brief" type="button" hidden>Listen to mission brief</button>
+      <button id="adventure-sound" type="button" aria-pressed="true" hidden>Sound: on</button>
       <span class="demo-note">Agent watching needs the optional demo server.</span>
       <span class="demo-note scenario-note" role="status" aria-live="polite"></span>
     </nav>
-    <section id="terminal" aria-label="Play the adventure"></section>
+    <div class="adventure-layout">
+      <figure id="adventure-picture" hidden><img alt=""></figure>
+      <section id="terminal" aria-label="Play the adventure"></section>
+    </div>
     <section id="watch" aria-label="Watch an agent" hidden>
       <div class="watch-controls">
         <label>Policy <select class="watch-policy">

@@ -9,7 +9,7 @@ From the repository root, run `npm run build:web` followed by `npm run serve` an
 and `reset` use the same terminal in both session modes. **Watch an agent** opens the separate
 demo view; **Stop watching** disconnects its stream and enables another run.
 
-**Scenario** chooses the world. Both shipped worlds are listed with their own titles, and the
+**Scenario** chooses the world. Each shipped world is listed with its own title, and the
 first is opened when the page loads. Choosing another world starts a fresh mission in it: the
 human game is rebuilt, the watched panel is emptied, and a run still in flight is stopped, so
 nothing from the previous world reaches the new one. A world that does not exist is refused by
@@ -29,6 +29,20 @@ Set a runtime configuration before loading `index.js` to use a server-held game:
 
 `baseUrl` optionally selects a server origin. The default is the page's own origin. A static host
 can serve the in-memory game without the optional server; watching requires the demo server.
+
+## Artwork and speech
+
+Nightingale and Kestrel show an illustration of the room, a moment in the adventure, or the
+ending. **Listen to mission brief** plays the opening recording on request. **Sound** controls
+effects and speech together.
+
+The media view uses the public observation and action result returned by the session. The web
+build checks the files against their SHA-256 manifest and installs them under
+`dist/web/art`. The original artwork, audio prompts, and verified transcripts are in the
+[play reports](https://github.com/gyrum-labs/play-reports/tree/cba6e65ab1d4331b8dea739a59bc5807eb24899b/illustrated-player).
+
+Install Chromium with `npx playwright-core install chromium`, then run `npm run test:browser`
+to play both routes in a browser and check the illustrations, effects, and narration.
 
 ## API
 

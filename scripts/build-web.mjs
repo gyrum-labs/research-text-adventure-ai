@@ -11,6 +11,7 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { installWebMedia } from './web-media.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -29,3 +30,4 @@ await build({
 });
 
 copyFileSync(join(root, 'src', 'web', 'index.html'), join(outdir, 'index.html'));
+installWebMedia(root, outdir);

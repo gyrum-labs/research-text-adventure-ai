@@ -7,6 +7,8 @@
  */
 
 import { openSession, type SessionMode } from './client.js';
+import { mountAdventureMedia } from './media/view.js';
+import type { Session } from '../session/types.js';
 import { createTerminal } from './ui.js';
 import { mountWatchView } from './watch-view.js';
 import {
@@ -42,7 +44,14 @@ export async function boot(
   }
   const mode = config.mode ?? 'memory';
   const session = await openSession({ mode, baseUrl: config.baseUrl, adventureId: requested });
-  await createTerminal({ document: documentImpl, root, session });
+  const media = mountAdventureMedia(documentImpl);
+  const showTerminal = (current: Session) => createTerminal({
+    document: documentImpl,
+    root,
+    session: current,
+    media: media?.bind(current.adventure.id),
+  });
+  await showTerminal(session);
 
   // The watched panel is optional. A static host serves the game without the
   // demo server, so the choice of world cannot depend on it.
@@ -59,6 +68,7 @@ export async function boot(
   const show = (watching: boolean): void => {
     if (!watching) watch?.stop('Stopped the run.');
     root.hidden = watching;
+    media?.show(!watching);
     if (watchRoot !== null) watchRoot.hidden = !watching;
     playButton?.setAttribute('aria-pressed', String(!watching));
     watchButton?.setAttribute('aria-pressed', String(watching));
@@ -78,10 +88,11 @@ export async function boot(
     openSession: adventureId => openSession({ mode, baseUrl: config.baseUrl, adventureId }),
     showSession: async next => {
       root.textContent = '';
-      await createTerminal({ document: documentImpl, root, session: next });
+      await showTerminal(next);
     },
     watchScenario: adventureId => watch?.setScenario(adventureId),
     reportError: message => {
+      media?.resume();
       if (note !== null) note.textContent = message;
       if (select !== null) select.value = switcher.scenarioId;
     },
@@ -94,14 +105,23 @@ export async function boot(
       select.appendChild(option);
     }
     select.value = requested;
-    select.addEventListener('change', () => { void switcher.select(select.value); });
+    select.addEventListener('change', () => {
+      media?.suspend();
+      void switcher.select(select.value);
+    });
   }
 
   // A tab nobody is looking at should not hold a model request open.
   documentImpl.addEventListener('visibilitychange', () => {
-    if (documentImpl.hidden) watch?.stop('Stopped the run because the tab was hidden.');
+    if (documentImpl.hidden) {
+      watch?.stop('Stopped the run because the tab was hidden.');
+      media?.stop();
+    }
   });
-  documentImpl.addEventListener('pagehide', () => { watch?.stop(); });
+  documentImpl.addEventListener('pagehide', () => {
+    watch?.stop();
+    media?.stop();
+  });
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
