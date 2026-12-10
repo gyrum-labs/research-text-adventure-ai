@@ -1,0 +1,72 @@
+{
+  "pictures": {
+    "title": "art/title.jpg",
+    "rooms": {
+      "Briefing Room": "art/mission-impossible/room-briefing.jpg",
+      "Service Corridor": "art/mission-impossible/room-corridor.jpg",
+      "Server Vault": "art/mission-impossible/room-vault.jpg"
+    },
+    "moments": [
+      {"name": "take-keycard", "panel": "02-take-keycard.jpg", "carry": "keycard", "picture": "art/mission-impossible/moment-take-keycard.jpg"},
+      {"name": "open-locker", "panel": "04-the-locker.jpg", "room": "Service Corridor", "see": {"locker": "open"}, "picture": "art/mission-impossible/moment-open-locker.jpg"},
+      {"name": "read-the-manual", "panel": "05-the-manual.jpg", "said": "You read the defusal manual.", "picture": "art/mission-impossible/moment-read-the-manual.jpg"},
+      {"name": "unlock-the-vault-door", "panel": "06-the-vault-door.jpg", "said": "You unlock the vault door.", "picture": "art/mission-impossible/moment-unlock-the-vault-door.jpg"},
+      {"name": "the-bomb-is-dead", "panel": "10-the-bomb-is-dead.jpg", "said": "The yellow wire parts with a snap. The display settles to zeros.", "picture": "art/mission-impossible/moment-the-bomb-is-dead.jpg"},
+      {"name": "the-safe-opens", "panel": "11-the-safe.jpg", "room": "Server Vault", "see": {"safe": "open"}, "picture": "art/mission-impossible/moment-the-safe-opens.jpg"}
+    ],
+    "end": {
+      "success": {"picture": "art/mission-impossible/end-success.jpg", "said": "The bomb is dead and the case is in your hands. Exfiltration complete."},
+      "failure": {"picture": "art/mission-impossible/end-failure.jpg", "said": "The blast takes the vault with it. There is nothing left to recover."}
+    }
+  },
+  "sounds": {
+    "brief": "art/mission-impossible/sound/mission-brief.mp3",
+    "reads": [
+      {"said": "You read the wall notice.", "clip": "art/mission-impossible/sound/read-paper.mp3"},
+      {"said": "You read the defusal manual.", "clip": "art/mission-impossible/sound/read-speech.mp3"}
+    ],
+    "sounds": {
+      "art/mission-impossible/room-briefing.jpg": ["art/mission-impossible/sound/room-briefing.mp3"],
+      "art/mission-impossible/room-corridor.jpg": ["art/mission-impossible/sound/room-corridor.mp3"],
+      "art/mission-impossible/room-vault.jpg": ["art/mission-impossible/sound/room-vault.mp3"],
+      "art/mission-impossible/moment-take-keycard.jpg": ["art/mission-impossible/sound/moment-take-keycard.mp3"],
+      "art/mission-impossible/moment-open-locker.jpg": ["art/mission-impossible/sound/moment-open-locker.mp3"],
+      "art/mission-impossible/moment-read-the-manual.jpg": ["art/mission-impossible/sound/moment-read-the-manual.mp3"],
+      "art/mission-impossible/moment-unlock-the-vault-door.jpg": ["art/mission-impossible/sound/moment-unlock-the-vault-door.mp3"],
+      "art/mission-impossible/moment-the-bomb-is-dead.jpg": ["art/mission-impossible/sound/moment-the-bomb-is-dead.mp3"],
+      "art/mission-impossible/moment-the-safe-opens.jpg": ["art/mission-impossible/sound/moment-the-safe-opens.mp3"],
+      "art/mission-impossible/end-success.jpg": ["art/mission-impossible/sound/end-success-effect.mp3", "art/mission-impossible/sound/end-success-voice.mp3"],
+      "art/mission-impossible/end-failure.jpg": ["art/mission-impossible/sound/end-failure-effect.mp3", "art/mission-impossible/sound/end-failure-voice.mp3"]
+    }
+  },
+  "sha256": {
+    "art/mission-impossible/end-failure.jpg": "8b1719fd24af130cfd57d29cf5d3e4c1fb91dc5ac4e4360a1525dee5fce4dcff",
+    "art/mission-impossible/end-success.jpg": "f3e275ed9e3051c9af8b7c2d8b54074e2bfdfc24b2ec1e3362d878d508408273",
+    "art/mission-impossible/moment-open-locker.jpg": "47209da7eefa3d849601314443e93a22abd92e59cf77900a70b0e79515ab1d8e",
+    "art/mission-impossible/moment-read-the-manual.jpg": "50a5ecbca52c5a2d36a9156db8119e0c1bf338c5f3b27f156a709b1606afeb2b",
+    "art/mission-impossible/moment-take-keycard.jpg": "6ad6f87196a76dffccbea5665b698b0ce4ebe5372a9584117a75e85ce6297668",
+    "art/mission-impossible/moment-the-bomb-is-dead.jpg": "61ea7cc616f21b227984c0ae98927b5204a2cca3cdaef18a23ecac289aed7c08",
+    "art/mission-impossible/moment-the-safe-opens.jpg": "c6474411d19ec7e02debba05034feafd4d2a6822960fb300877ae117b064c87f",
+    "art/mission-impossible/moment-unlock-the-vault-door.jpg": "1463d3135850f3fae21572a0fc5b088ce735d5301128543828cc0b23eb10d8d1",
+    "art/mission-impossible/room-briefing.jpg": "59d28bdafd1d553e9b2530b8b78f4bcc7be3cf6061c4cc3523946dae30aac49c",
+    "art/mission-impossible/room-corridor.jpg": "554613f5e636c131e6f65e3ec2a8445ea88cb80dbe2d0215117249afe142de0f",
+    "art/mission-impossible/room-vault.jpg": "6aa573e0fdecf12973d32eaa179436d63249dea57dbd9588176b994f8afa24be",
+    "art/mission-impossible/sound/end-failure-effect.mp3": "4a9310d222870f417b67c4b36fb3c3fb64dcb628e67e6eb60c87c5e7ccf5568a",
+    "art/mission-impossible/sound/end-failure-voice.mp3": "b265a40377971c52b2d66b58adf222ae7861136b84736f0c532100ec8ccf1a29",
+    "art/mission-impossible/sound/end-success-effect.mp3": "c2f18f81af095021a2f355efc3df537830ae6e64a542815a4b8a41da72c51cba",
+    "art/mission-impossible/sound/end-success-voice.mp3": "111396dc8fc23474ef11a5a7bba47ccbfa30ef9b50498e06a26ba8c604aaf6e7",
+    "art/mission-impossible/sound/mission-brief.mp3": "13890f0fc60bd6b659962077c3ffd569f1e5aa41560f6125998acf21fcbfab40",
+    "art/mission-impossible/sound/moment-open-locker.mp3": "6defe448838034f52a338c3b924478cace98c25ded65d4c4c49edd9e6db7fdcc",
+    "art/mission-impossible/sound/moment-read-the-manual.mp3": "54ef127a7b4c13e0917f7c902525a9f98e6b554909e41f6d773407b906c61063",
+    "art/mission-impossible/sound/moment-take-keycard.mp3": "da1405fbf8d6e816f6a1203d11ebe2d5367b83c4a455391dadf9de48e5ae27c1",
+    "art/mission-impossible/sound/moment-the-bomb-is-dead.mp3": "f9db4f6b4850188f87dd8bf7385f4eb5927434f326af08488dfa940be003482c",
+    "art/mission-impossible/sound/moment-the-safe-opens.mp3": "5c538c5af4893ca0f9d006d2d2bb5998b8bfb3e6d7f09308c96f283918e71eef",
+    "art/mission-impossible/sound/moment-unlock-the-vault-door.mp3": "4f2474a45d43727b0e181c1826ba816908fc57bf3fafbb001a4c53b7712af1cc",
+    "art/mission-impossible/sound/read-paper.mp3": "17d797d5d2ca029b6e5cd10242790cb26e9d912842df520a66f8c4bca54c0521",
+    "art/mission-impossible/sound/read-speech.mp3": "b11c86ffe387f92b378fa9bb462038eb3d58c9a48a13c76068c55a18fc36ce7f",
+    "art/mission-impossible/sound/room-briefing.mp3": "eee8dae681376bcf38da258c225f366f9edc0076e90f4eb650a570165bf5b20b",
+    "art/mission-impossible/sound/room-corridor.mp3": "4d301ae3374f62d83fca809257bdc5498d8266720b665674a47c914cf8a73610",
+    "art/mission-impossible/sound/room-vault.mp3": "cb9302c05833136ce33db79c2f71f020ead5356728e5837352803fcc2eba76e0",
+    "art/title.jpg": "9fb40e04778776c3c80af3db2d54481e6cd6adc80e1878b1aee14181f186881e"
+  }
+}

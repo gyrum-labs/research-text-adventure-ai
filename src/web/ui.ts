@@ -13,7 +13,16 @@
 
 import { buildObservation } from '../kernel/observation.js';
 import { renderInventory, renderObservation } from '../kernel/render.js';
-import type { Session } from '../session/types.js';
+import type { Observation } from '../kernel/types.js';
+import type { Session, SessionTurn } from '../session/types.js';
+
+/** An optional browser view of the public results presented by the terminal. */
+export interface TerminalMedia {
+  /** Show the initial observation on boot or reset. */
+  reset(observation: Observation): void;
+  /** Present the cue associated with a completed command. */
+  turn(result: SessionTurn): void;
+}
 
 /** The parts of an element the terminal uses. */
 export interface UiElement {
@@ -50,6 +59,7 @@ export interface TerminalOptions {
   document: UiDocument;
   root: UiElement;
   session: Session;
+  media?: TerminalMedia;
 }
 
 /** The terminal, once wired. */
@@ -64,7 +74,7 @@ export interface Terminal {
 
 /** Build the terminal inside the root element and wire it to the session. */
 export async function createTerminal(options: TerminalOptions): Promise<Terminal> {
-  const { document: doc, root, session } = options;
+  const { document: doc, root, session, media } = options;
 
   const output = doc.createElement('pre');
   output.className = 'output';
@@ -105,6 +115,7 @@ export async function createTerminal(options: TerminalOptions): Promise<Terminal
     const observation = buildObservation(session.adventure, snapshot.state);
     print(renderObservation(observation));
     print(renderInventory(session.adventure, snapshot.state));
+    media?.reset(observation);
     const complete = observation.goals.filter((goal) => goal.status === 'complete').length;
     setStatus(snapshot.turn, `${complete}/${observation.goals.length}`, snapshot.hash);
   };
@@ -142,6 +153,7 @@ export async function createTerminal(options: TerminalOptions): Promise<Terminal
 
     logLine(`turn ${turn.turn} · ${turn.hash}`);
 
+    media?.turn(turn);
     if (turn.status !== 'running') {
       print('');
       print(
