@@ -774,7 +774,6 @@ version bumps. To refresh without a full setup run:
 | `gyrum-ops` | playbook salience nudge for inline shell chains (warp#3016). | — |
 | `gyrum-orient` | generate a committed ORIENTATION.md from a hand-authored | — |
 | `gyrum-orphan-edits` | fleet-wide sweep for stranded agent working-copy | — |
-| `gyrum-overseer-pilot` | Launch the local Devtools Overseer pilot | — |
 | `gyrum-pre-flight` | forced agent attestation before gyrum-review-pr fires. | — |
 | `gyrum-prestart-check` | pre-flight ticket-risk surface before dispatch | — |
 | `gyrum-preview` | per-worktree dev-server port allocation (warp#952 Phase 1) | — |

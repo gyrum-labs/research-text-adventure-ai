@@ -18,6 +18,7 @@ import {
 import { InMemorySession } from '../../src/session/in-memory.js';
 import { adventure as missionImpossible } from '../../src/adventures/mission-impossible/adventure.js';
 import { adventure as hotfix } from '../../src/adventures/hotfix-2-4-1/adventure.js';
+import { adventure as martianStorm } from '../../src/adventures/martian-storm/adventure.js';
 import type { Session } from '../../src/session/types.js';
 
 /** What the page did while a switch was under way. */
@@ -47,6 +48,7 @@ describe('the worlds on offer', () => {
       { id: missionImpossible.id, title: missionImpossible.title },
       { id: hotfix.id, title: hotfix.title },
       { id: 'archive-exhibit', title: 'The Archive Exhibit' },
+      { id: martianStorm.id, title: martianStorm.title },
     ]);
   });
 

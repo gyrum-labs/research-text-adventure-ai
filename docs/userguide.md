@@ -164,6 +164,9 @@ turn, goals and state hash.
 Choose **The Archive Exhibit** in the scenario menu to try a world with two routes to opening
 an exhibit. The equivalent CLI command is `npm run dev -- play --scenario archive-exhibit`.
 
+Choose **Operation Kestrel** in the scenario menu to restore power and call Earth from Mars.
+The equivalent CLI command is `npm run dev -- play --scenario martian-storm`.
+
 Choose **Watch an agent**, select **Scripted reference run** or **Random agent**, then choose
 **Start demo**. Observations and action messages appear as the server streams them. The final
 status includes completed goals, outcome and hash. These demo policies make no model calls.

@@ -391,3 +391,78 @@ graph LR
 | mount | Record the mount check |
 | clearance | Get opening clearance |
 | opening | Open the exhibit |
+
+## Operation Kestrel
+
+`martian-storm` · 3 rooms · 16 objects · 4 doors · 13 verbs (25 rules) · 11-command gold path
+
+Mission brief. A dust storm has buried the solar panels of Kestrel Station, on Mars, and the battery is failing. Two objectives: restore the power, and call Earth. Nothing else is known. You are in the habitat. Discover the rest by exploring.
+
+### The rooms
+
+```mermaid
+graph LR
+  habitat["Habitat<br/>screen<br/>mug<br/>bunk"]
+  garage["Garage<br/>generator<br/>drum<br/>chest<br/>workbench<br/>rover"]
+  radio["Radio Room<br/>transmitter<br/>old<br/>dead<br/>warning<br/>desk"]
+  habitat -->|garage| garage
+  garage -->|habitat| habitat
+  habitat -->|radio room| radio
+  radio -->|habitat| habitat
+```
+
+### The gold path
+
+```mermaid
+graph LR
+  s1["go garage"]--> s2
+  s2["open chest"]--> s3
+  s3["take key"]--> s4
+  s4["unlock drum with key"]--> s5
+  s5["take fuel"]--> s6
+  s6["fill generator with fuel"]--> s7
+  s7["take spare"]--> s8
+  s8["go habitat"]--> s9
+  s9["go radio"]--> s10
+  s10["read safety card"]--> s11
+  s11["load transmitter with spare"]
+```
+
+| # | Command |
+|---|---|
+| 1 | `go garage` |
+| 2 | `open chest` |
+| 3 | `take key` |
+| 4 | `unlock drum with key` |
+| 5 | `take fuel` |
+| 6 | `fill generator with fuel` |
+| 7 | `take spare` |
+| 8 | `go habitat` |
+| 9 | `go radio` |
+| 10 | `read safety card` |
+| 11 | `load transmitter with spare` |
+
+### The verbs
+
+| Verb | Also | Takes |
+|---|---|---|
+| `look` | l, look around |  |
+| `inventory` | i, inv, carrying |  |
+| `help` | ? |  |
+| `wait` | z |  |
+| `hint` | h |  |
+| `examine` | x, inspect, look at | target |
+| `read` | study | target |
+| `take` | get, grab, pick up | target |
+| `open` |  | target |
+| `unlock` |  | target, with |
+| `fill` | fuel | target, with |
+| `load` | insert | target, with |
+| `go` | walk, move, head | target |
+
+### The goals
+
+| Goal | What it asks |
+|---|---|
+| power | Restore the power |
+| signal | Call Earth |

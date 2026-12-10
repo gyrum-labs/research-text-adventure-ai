@@ -15,11 +15,14 @@ import { adventure as hotfix } from './hotfix-2-4-1/adventure.js';
 import { GOLD_PATH as hotfixGoldPath } from './hotfix-2-4-1/gold-path.js';
 import { adventure as archiveExhibit } from './archive-exhibit/adventure.js';
 import { GOLD_PATH as archiveExhibitGoldPath } from './archive-exhibit/gold-path.js';
+import { adventure as martianStorm } from './martian-storm/adventure.js';
+import { GOLD_PATH as martianStormGoldPath } from './martian-storm/gold-path.js';
 
 export const ADVENTURES: Record<string, Adventure> = {
   [missionImpossible.id]: validateAdventure(missionImpossible),
   [hotfix.id]: validateAdventure(hotfix),
   [archiveExhibit.id]: validateAdventure(archiveExhibit),
+  [martianStorm.id]: validateAdventure(martianStorm),
 };
 
 /**
@@ -32,6 +35,7 @@ const GOLD_PATHS: Record<string, string[]> = {
   [missionImpossible.id]: missionImpossibleGoldPath,
   [hotfix.id]: hotfixGoldPath,
   [archiveExhibit.id]: archiveExhibitGoldPath,
+  [martianStorm.id]: martianStormGoldPath,
 };
 
 export function goldPathFor(id: string): string[] {
