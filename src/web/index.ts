@@ -45,12 +45,15 @@ export async function boot(
   const mode = config.mode ?? 'memory';
   const session = await openSession({ mode, baseUrl: config.baseUrl, adventureId: requested });
   const media = mountAdventureMedia(documentImpl);
-  const showTerminal = (current: Session) => createTerminal({
-    document: documentImpl,
-    root,
-    session: current,
-    media: media?.bind(current.adventure.id),
-  });
+  const showTerminal = (current: Session) => {
+    documentImpl.title = current.adventure.title;
+    return createTerminal({
+      document: documentImpl,
+      root,
+      session: current,
+      media: media?.bind(current.adventure.id),
+    });
+  };
   await showTerminal(session);
 
   // The watched panel is optional. A static host serves the game without the
