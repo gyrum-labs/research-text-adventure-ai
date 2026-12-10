@@ -15,6 +15,7 @@ import { boot } from '../../src/web/index.js';
 import { adventure as mission } from '../../src/adventures/mission-impossible/adventure.js';
 import { adventure as hotfix } from '../../src/adventures/hotfix-2-4-1/adventure.js';
 import { adventure as archive } from '../../src/adventures/archive-exhibit/adventure.js';
+import { adventure as martianStorm } from '../../src/adventures/martian-storm/adventure.js';
 import { classed, StubDocument, StubElement, stub } from './dom.js';
 
 /** A page with the parts the client looks for. */
@@ -85,17 +86,17 @@ function asDocument(doc: StubDocument): Document {
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('the page', () => {
-  it('opens the first world and offers all three by name', async () => {
+  it('opens the first world and offers all four by name', async () => {
     const { doc, terminal, select } = page();
 
     await boot(terminal as unknown as HTMLElement, { mode: 'memory' }, asDocument(doc));
 
     expect(select.value).toBe(mission.id);
-    expect(select.children.map(option => option.textContent)).toEqual([mission.title, hotfix.title, archive.title]);
-    expect(select.children.map(option => option.value)).toEqual([mission.id, hotfix.id, archive.id]);
+    expect(select.children.map(option => option.textContent)).toEqual([mission.title, hotfix.title, archive.title, martianStorm.title]);
+    expect(select.children.map(option => option.value)).toEqual([mission.id, hotfix.id, archive.id, martianStorm.id]);
   });
 
-  it.each([hotfix, archive])('starts a fresh game in $title when selected', async adventure => {
+  it.each([hotfix, archive, martianStorm])('starts a fresh game in $title when selected', async adventure => {
     const { doc, terminal, select } = page();
     await boot(terminal as unknown as HTMLElement, { mode: 'memory' }, asDocument(doc));
     expect(outputOf(terminal)).toContain(mission.brief);
