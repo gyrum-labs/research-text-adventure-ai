@@ -1,4 +1,4 @@
-<!-- page-version: 1.0.0 status: draft last-reviewed: 2026-12-09 -->
+<!-- page-version: 1.0.0 status: draft last-reviewed: 2026-12-10 -->
 
 # Agent experiment roadmap
 
@@ -43,10 +43,47 @@ The current-limit rerun needs the operator's raw ledgers to reconcile charges an
 reservations. The historical comparison locates its plans, ledgers and transcripts outside the
 repository. Its published scorecards are available in Git. [Historical comparison](strategy-comparison-2026-11-24.md).
 
-For the current-limit context rerun, ten seeds over both worlds and five contexts yields 100 runs
-per model. At the catalogue rates checked on 9 December 2026, the conservative reservation for the
-historical DeepSeek Flash and GLM Flash pair is $1.456, before earlier charges or holds. The matrix
-remains unrun. [Published rate catalogue](https://openrouter.ai/api/v1/models).
+At the catalogue rates checked on 9 December 2026, the conservative reservation for the full
+context rerun was $1.456 before earlier charges or holds. Before dispatch, record the current
+prices, the balance after booked charges and outstanding holds, and the currency conversion basis
+for the £15 ceiling. Proceed only when the reservation fits that balance. The matrix remains
+unrun. [Published rate catalogue](https://openrouter.ai/api/v1/models).
+
+## Current-limit context comparison protocol
+
+The proposed matrix pairs seeds 1 through 10 across `none`, `full`, `window`, `structured` and
+`map`. It uses `mission-impossible` 1.0.4 and `hotfix-2-4-1` 1.0.7, with
+`deepseek/deepseek-v4-flash` and `z-ai/glm-5.3-flash` at temperature zero. That gives 200 planned
+cells. Fix the execution revision and record the complete manifest before dispatch.
+
+Use 25 turns, 40,000 total tokens and 120 seconds per run. The first request has a 3,000-token
+output allowance. A cutoff can trigger up to two retries, with allowances of 6,000 and 12,000
+when the remaining run budget permits. A three-turn unchanged streak is recorded and play
+continues. [Shipped limits](../SPEC.md#112-the-page-games-limits-stated-once).
+
+Keep the outcome, wall time, charge or outstanding hold, and transcript for every attempted cell.
+Report missing outcomes explicitly and count recorded failures as non-solves. Count a reply as
+empty when at least one attempt returned a response, all responses contained zero visible text,
+and no command resulted.
+Use reply records with a provider response as the denominator. Report provider failures, turns,
+stop reasons, freeze streaks and cutoff retries for each context. Cite old-limit results only in a
+labelled historical section.
+
+Compare contexts on matched seeds within each world and model. Use a two-sided exact McNemar test
+for each of ten context pairs, with Holm adjustment at 0.05 within that world and model. Report
+paired solve-rate differences and conservative pairwise 95% intervals. Calculate 97.5% exact
+binomial intervals for the proportions of seeds solved only by the left or the right context.
+Subtract the right interval's upper bound from the left interval's lower bound, and the right
+interval's lower bound from the left interval's upper bound. Call a group with missing outcomes
+inconclusive. In a complete group, report a distinguishable pair only if its adjusted
+value meets the threshold. Report all other complete groups as having no distinguishable difference
+in this seed set. [Exact paired test](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html),
+[Holm adjustment](https://search.r-project.org/R/refmans/stats/html/p.adjust.html),
+[Exact binomial intervals](https://www.stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html).
+
+An offline recount checked all 200 fixture transcripts against their plans and ledgers. It counted
+20 empty replies, 20 provider failures, 20 cutoff reply records and 40 freeze records. These are
+fixture counts. The live comparison still depends on the ledger reconciliation above.
 
 ## Remaining acceptance
 
