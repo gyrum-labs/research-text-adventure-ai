@@ -774,12 +774,10 @@ version bumps. To refresh without a full setup run:
 | `gyrum-ops` | playbook salience nudge for inline shell chains (warp#3016). | — |
 | `gyrum-orient` | generate a committed ORIENTATION.md from a hand-authored | — |
 | `gyrum-orphan-edits` | fleet-wide sweep for stranded agent working-copy | — |
-| `gyrum-overseer-pilot` | Launch the local Devtools Overseer pilot | — |
 | `gyrum-pre-flight` | forced agent attestation before gyrum-review-pr fires. | — |
 | `gyrum-prestart-check` | pre-flight ticket-risk surface before dispatch | — |
 | `gyrum-preview` | per-worktree dev-server port allocation (warp#952 Phase 1) | — |
 | `gyrum-project-journey` | run / check / list lifecycle project-journeys. | — |
-| `gyrum-prompt` | composes a role's prompt from the fleet prompt library and reports a manifest of its pieces (warp#18189) | — |
 | `gyrum-prose-audit` | scan recurring prose in agent briefs / task | — |
 | `gyrum-queue-supervisor-v0` | interactive-in-container supervisor for the | — |
 | `gyrum-reap-heartbeats` | reap orphan warp heartbeat loops (warp 7559). | — |
@@ -813,7 +811,6 @@ version bumps. To refresh without a full setup run:
 | `gyrum-tf-safe-apply` | top-level wrapper exposed on PATH as | — |
 | `gyrum-tmp-janitor` | sweep stale agent worktrees from /tmp. | — |
 | `gyrum-vault-edit` | gyrum-vault-edit CLI: safe ansible-vault round-trips. | — |
-| `gyrum-verify` | the CLI face of pkg/verifyrun (EPIC warp#15450, slice warp#15510) | — |
 | `gyrum-verify-shipped` | assert that a Warp ticket's cited closing-PR | — |
 | `gyrum-visual-correctness` | bounding-box visual-correctness probe CLI | — |
 | `gyrum-warp` | one-shot ticket-to-merge CLI verb (warp#2575). | — |
